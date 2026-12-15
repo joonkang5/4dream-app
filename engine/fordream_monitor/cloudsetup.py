@@ -143,8 +143,9 @@ def setup_cloud(cfg, session=None) -> int:
     # 5. 이 PC는 보기 전용으로
     from .scheduler import unregister
 
-    for m in unregister(cfg, "daily"):
-        print("  " + m)
+    if not cfg.get("pc_collect"):   # 'PC 수집 + 서버 알림'이면 PC 예약은 그대로 둔다
+        for m in unregister(cfg, "daily"):
+            print("  " + m)
     _update_config(cfg, cloud_mode=True)
     print("\n완료했습니다. 이제 PC와 휴대폰이 꺼져 있어도 GitHub 서버가 매일 수집하고 알림을 보냅니다.")
     print(f"  · 관리자 모니터링 웹: {app_url(cfg).rstrip('/')}/admin.html  (지금 수집, 시험 알림, 수집 시각 변경, 앱 사용자 확인)")

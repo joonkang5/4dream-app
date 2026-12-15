@@ -3,19 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1f3b5b">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="공고알리미">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>공고 알리미</title>
 <style>
-:root{--navy:#1f3b5b;--navy2:#2c5282;--bg:#f2f4f7;--card:#fff;--ink:#1d2430;--sub:#5b6573;--line:#e3e6ea;
- --p1:#c62828;--p2:#ef6c00;--p3:#546e7a;--ok:#1b5e20;--warn:#e65100;--bad:#b71c1c;--star:#f5b301}
+:root{/* 4DREAM 로고 색 */--r:#e8401a;--b:#0088d4;--y:#fcce00;--g:#a8cc02;--gray:#b4b4b4;
+ --navy:#0077c0;--navy2:#0088d4;--bg:#f5f6f7;--card:#fff;--ink:#222629;--sub:#5f666d;--line:#e6e8ea;
+ --p1:#e8401a;--p2:#f0a800;--p3:#8a9096;--ok:#5b8a00;--warn:#d98c00;--bad:#d4351c;--star:#fcce00;
+ --stripe:linear-gradient(90deg,var(--r) 0 25%,var(--b) 25% 50%,var(--y) 50% 75%,var(--g) 75% 100%)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
@@ -26,32 +29,37 @@ a{color:var(--navy2)}
 
 /* 잠금 화면 */
 #lock{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;
- background:linear-gradient(160deg,#1f3b5b,#2c5282)}
-#lock .box{background:#fff;border-radius:16px;padding:24px 20px;max-width:380px;margin:0 auto;width:100%}
+ background:#fff;border-top:6px solid;border-image:var(--stripe) 1}
+#lock .logo{display:block;width:96px;height:96px;margin:0 auto 10px}
+#lock .word{text-align:center;font-weight:800;letter-spacing:.08em;font-size:22px;margin-bottom:20px}
+#lock .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 20px;max-width:380px;margin:0 auto;width:100%}
 #lock h1{margin:0 0 4px;font-size:21px} #lock p{margin:0 0 16px;color:var(--sub);font-size:14px}
 #lock input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid #c9d0d8;border-radius:10px}
 #lock label{display:flex;gap:8px;align-items:center;margin:12px 0 16px;font-size:14px;color:var(--sub)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:12px 16px;
  background:var(--navy);color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
-.btn.wide{width:100%} .btn.light{background:#e8edf3;color:var(--navy)} .btn.small{padding:8px 12px;font-size:14px}
+.btn.wide{width:100%} .btn.light{background:#e6f3fb;color:var(--navy)} .btn.small{padding:8px 12px;font-size:14px}
 .msg{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 
 /* 앱 틀 */
-header.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
-header.top h1{margin:0;font-size:18px} header.top .meta{font-size:12.5px;opacity:.85;margin-top:2px}
+header.top{position:sticky;top:0;z-index:5;background:#fff;color:var(--ink);padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+ display:flex;align-items:center;gap:10px;border-bottom:4px solid;border-image:var(--stripe) 1}
+header.top .logo{width:38px;height:38px;flex:none}
+header.top h1{margin:0;font-size:17px;font-weight:800} header.top .meta{font-size:12.5px;color:var(--sub);margin-top:1px}
 main{padding:12px 12px calc(env(safe-area-inset-bottom) + 84px)}
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);
  padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs a{flex:1;text-align:center;padding:8px 0 9px;font-size:12px;color:var(--sub);text-decoration:none}
 nav.tabs a .ic{display:block;font-size:20px;line-height:24px}
-nav.tabs a.on{color:var(--navy);font-weight:700}
+nav.tabs a.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--navy)}
 .banner{background:#ffe0e0;color:#900;font-weight:600;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:14px}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000f}
 .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
 .card h2 small{font-weight:400;color:var(--sub);font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#f4f7fb;border-radius:12px;padding:10px;text-align:center;text-decoration:none;color:inherit}
-.stat b{display:block;font-size:24px;color:var(--navy)} .stat span{font-size:12.5px;color:var(--sub)}
+.stat{--c:var(--b);background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px;text-align:center;text-decoration:none;color:inherit}
+.stat:nth-child(4n+2){--c:var(--g)} .stat:nth-child(4n+3){--c:var(--r)} .stat:nth-child(4n+4){--c:var(--y)}
+.stat b{display:block;font-size:24px;color:var(--ink)} .stat span{font-size:12.5px;color:var(--sub)}
 .note{font-size:13px;color:var(--sub);margin-top:8px}
 ol.exec{margin:0;padding-left:20px} ol.exec li{margin-bottom:6px;font-size:14px}
 
@@ -62,10 +70,10 @@ ol.exec{margin:0;padding-left:20px} ol.exec li{margin-bottom:6px;font-size:14px}
 .item .o{font-size:13px;color:var(--sub)}
 .item .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
 .item .st{position:absolute;top:10px;right:10px;font-size:18px;color:#c9d0d8} .item .st.on{color:var(--star)}
-.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:#e8edf3;color:var(--navy)}
-.badge.P1{background:var(--p1);color:#fff} .badge.P2{background:var(--p2);color:#fff} .badge.P3{background:var(--p3);color:#fff}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:#e6f3fb;color:var(--navy)}
+.badge.P1{background:var(--p1);color:#fff} .badge.P2{background:var(--y);color:#222} .badge.P3{background:var(--p3);color:#fff}
 .badge.보류,.badge.제외{background:#ddd;color:#555}
-.badge.new{background:#e3f2fd;color:#0d47a1} .badge.chg{background:#fff3e0;color:#e65100} .badge.watch{background:#e8f5e9;color:#1b5e20}
+.badge.new{background:#e6f3fb;color:#005f99} .badge.chg{background:#fff3e0;color:#e65100} .badge.watch{background:#f1f8dc;color:#4a6e00}
 .item.read{opacity:.62} .item .chk{position:absolute;bottom:10px;right:12px;font-size:12px;color:var(--ok);font-weight:700}
 .day{background:var(--card);border-radius:12px;margin-bottom:8px;padding:10px 12px}
 .day summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none} .day summary small{font-weight:400;color:var(--sub)}
@@ -78,7 +86,7 @@ ol.exec{margin:0;padding-left:20px} ol.exec li{margin-bottom:6px;font-size:14px}
 .search{width:100%;font-size:16px;padding:11px 12px;border:1px solid #c9d0d8;border-radius:10px;background:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none} .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid #c9d0d8;background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
-.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .selrow{display:flex;gap:6px;margin:4px 0 8px} .selrow select{flex:1;min-width:0;font-size:14px;padding:8px;border:1px solid #c9d0d8;border-radius:10px;background:#fff}
 .count{font-size:13px;color:var(--sub);margin:4px 2px 8px}
 
@@ -98,6 +106,7 @@ table.src{width:100%;border-collapse:collapse;font-size:13.5px} table.src td{bor
 <body>
 
 <section id="lock" class="hide">
+ <img class="logo" src="logo-mark.svg" alt="4DREAM"><div class="word">4DREAM</div>
  <div class="box">
   <h1>공고 알리미</h1>
   <p>갤럭시는 <b>공고 알리미 설치 앱</b>, 아이폰은 받은 <b>초대 링크</b>로 열면 바로 열립니다.<br><small>아이폰 홈 화면 앱에서 처음 열 때만 초대 링크를 길게 눌러 복사한 뒤 아래 칸에 붙여넣으세요.</small></p>
@@ -111,7 +120,7 @@ table.src{width:100%;border-collapse:collapse;font-size:13.5px} table.src td{bor
 </section>
 
 <div id="app" class="hide">
- <header class="top"><h1 id="htitle">공고 알리미</h1><div class="meta" id="hmeta"></div></header>
+ <header class="top"><img class="logo" src="logo-mark.svg" alt="4DREAM"><div><h1 id="htitle">공고 알리미</h1><div class="meta" id="hmeta"></div></div></header>
  <main id="view"></main>
  <nav class="tabs">
   <a href="#/today" data-tab="today"><span class="ic">☀️</span>오늘</a>
@@ -419,7 +428,7 @@ const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in win
 const pushState = () => load(PUSH_KEY, null);
 function pushBanner() {
   if (!DATA.push || pushState()) return '';
-  return `<div class="card" style="border-left:4px solid var(--navy)"><h2>🔔 매일 아침 알림 받기</h2>
+  return `<div class="card" style="border-left:4px solid var(--b)"><h2>🔔 매일 아침 알림 받기</h2>
    <div class="note" style="margin:0 0 8px">새 공고가 올라오면 이 휴대폰으로 알림을 받습니다.</div>
    <a class="btn small" href="#/more">알림 켜러 가기</a></div>`;
 }
@@ -509,7 +518,7 @@ async function reload() {
 
 /* ---------- 사용 기록(관리자 모니터링) ---------- */
 // 앱을 열 때 이름·기기 종류·앱 종류·알림 상태·접속 시각만 관리자에게 보낸다(암호화해서). 공고를 무엇을 봤는지는 보내지 않는다.
-const NAME_KEY = 'fdm.name', DEV_KEY = 'fdm.dev', SEEN_KEY = 'fdm.seen', KIND_KEY = 'fdm.kind', APP_VER = 'v8';
+const NAME_KEY = 'fdm.name', DEV_KEY = 'fdm.dev', SEEN_KEY = 'fdm.seen', KIND_KEY = 'fdm.kind', APP_VER = 'v9';
 const PRIVACY = '이 앱을 열면 <b>이름, 기기 종류, 앱 종류, 알림 켜짐 여부, 접속 시각</b>이 관리자에게 전달됩니다(앱 사용 현황 확인용). 어떤 공고를 봤는지, 관심·확인 표시는 전달되지 않고 이 휴대폰에만 저장됩니다.';
 const userName = () => localStorage.getItem(NAME_KEY) || '';
 function devId() {
@@ -548,7 +557,7 @@ async function reportSeen(force) {
 function nameCard(always) {
   const n = userName();
   if (n && !always) return '';
-  return `<div class="card" style="${n ? '' : 'border-left:4px solid var(--navy)'}"><h2>👤 내 이름 <small>관리자 화면에 표시</small></h2>
+  return `<div class="card" style="${n ? '' : 'border-left:4px solid var(--g)'}"><h2>👤 내 이름 <small>관리자 화면에 표시</small></h2>
    <input class="field" id="uname" maxlength="30" placeholder="예: 홍길동" value="${esc(n)}">
    <button class="btn small" onclick="saveName()">${n ? '이름 바꾸기' : '저장'}</button>
    ${n ? '' : `<div class="note">${PRIVACY}</div>`}</div>`;

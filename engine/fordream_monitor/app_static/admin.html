@@ -3,24 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1f3b5b">
+<meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="logo-mark.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icon-192.png">
 <title>공고 알리미 관리자</title>
 <style>
-:root{--navy:#1f3b5b;--bg:#f2f4f7;--ink:#1d2430;--sub:#5b6573;--line:#e3e6ea;--ok:#1b5e20;--bad:#b71c1c;--warn:#e65100}
+:root{--r:#e8401a;--b:#0088d4;--y:#fcce00;--g:#a8cc02;--navy:#0077c0;--bg:#f5f6f7;--ink:#222629;--sub:#5f666d;--line:#e6e8ea;
+ --ok:#5b8a00;--bad:#d4351c;--warn:#d98c00;--stripe:linear-gradient(90deg,var(--r) 0 25%,var(--b) 25% 50%,var(--y) 50% 75%,var(--g) 75% 100%)}
 *{box-sizing:border-box} html,body{margin:0}
 body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
 button,select,input{font:inherit}
 .hide{display:none!important}
-header{background:var(--navy);color:#fff;padding:14px 16px} header h1{margin:0;font-size:18px} header .m{font-size:12.5px;opacity:.85}
+header{background:#fff;color:var(--ink);padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:4px solid;border-image:var(--stripe) 1}
+header .logo{width:40px;height:40px;flex:none} header h1{margin:0;font-size:18px;font-weight:800} header .m{font-size:12.5px;color:var(--sub)}
 main{max-width:980px;margin:0 auto;padding:12px}
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000f}
 .card h2{font-size:16px;margin:0 0 10px} .card h2 small{font-weight:400;color:var(--sub);font-size:13px}
 .btn{border:0;border-radius:10px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
-.btn.light{background:#e8edf3;color:var(--navy)}
+.btn.light{background:#e6f3fb;color:var(--navy)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.stat{background:#f4f7fb;border-radius:12px;padding:10px;text-align:center} .stat b{display:block;font-size:24px;color:var(--navy)} .stat span{font-size:12.5px;color:var(--sub)}
+.stat{--c:var(--b);background:#fff;border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:10px;text-align:center}
+.stat:nth-child(4n+2){--c:var(--g)} .stat:nth-child(4n+3){--c:var(--r)} .stat:nth-child(4n+4){--c:var(--y)}
+.stat b{display:block;font-size:24px;color:var(--ink)} .stat span{font-size:12.5px;color:var(--sub)}
 @media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
 table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:12.5px;color:var(--sub);font-weight:600}
@@ -28,8 +33,9 @@ th{font-size:12.5px;color:var(--sub);font-weight:600}
 .note{font-size:13px;color:var(--sub);margin-top:8px}
 .u{border-bottom:1px solid var(--line);padding:10px 0} .u:last-child{border:0} .u b{font-size:15px} .u .r{font-size:13px;color:var(--sub)}
 @media(min-width:700px){.mobile{display:none}} @media(max-width:699px){.desk{display:none}}
-#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1f3b5b,#2c5282);padding:24px}
-#lock .box{background:#fff;border-radius:16px;padding:22px;max-width:380px;width:100%}
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;padding:24px;flex-direction:column;border-top:6px solid;border-image:var(--stripe) 1}
+#lock .logo{width:88px;height:88px;margin-bottom:8px} #lock .word{font-weight:800;letter-spacing:.08em;font-size:20px;margin-bottom:18px}
+#lock .box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px;width:100%}
 #lock input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid #c9d0d8;border-radius:10px;margin:8px 0}
 .msg{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
 .ctl{display:grid;gap:10px} .ctl select{padding:8px;border:1px solid #c9d0d8;border-radius:10px}
@@ -38,6 +44,7 @@ th{font-size:12.5px;color:var(--sub);font-weight:600}
 </head>
 <body>
 <section id="lock">
+ <img class="logo" src="logo-mark.svg" alt="4DREAM"><div class="word">4DREAM</div>
  <div class="box"><h1 style="margin:0 0 4px;font-size:20px">관리자 모니터링</h1>
   <p style="margin:0;color:var(--sub);font-size:14px">앱 비밀번호(관리자용)를 넣으세요. 보기 전용 설치 앱의 열쇠로는 열리지 않습니다.</p>
   <form id="f" autocomplete="off"><input id="pw" type="password" placeholder="앱 비밀번호" autocomplete="current-password" required>
@@ -45,7 +52,7 @@ th{font-size:12.5px;color:var(--sub);font-weight:600}
    <button class="btn" style="width:100%" id="ob">열기</button><div class="msg" id="lm"></div></form></div>
 </section>
 <div id="app" class="hide">
- <header><h1 id="ht">공고 알리미 관리자</h1><div class="m" id="hm"></div></header>
+ <header><img class="logo" src="logo-mark.svg" alt="4DREAM"><div><h1 id="ht">공고 알리미 관리자</h1><div class="m" id="hm"></div></div></header>
  <main id="v"></main>
 </div>
 <script>
