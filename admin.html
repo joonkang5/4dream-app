@@ -87,11 +87,11 @@ async function open_(pw) {
   A = await decrypt(await r.json(), pw); PW = pw;
   $('#lock').classList.add('hide'); $('#app').classList.remove('hide');
   $('#ht').textContent = (A.company || '') + ' 공고 알리미 관리자';
-  $('#hm').textContent = '자료 기준 ' + A.at + ' · 사용 기록은 20분마다, 공고 자료는 수집 후 갱신';
+  $('#hm').textContent = '자료 기준 ' + A.at + ' · 사용 기록은 10~20분마다, 공고 자료는 수집 후 갱신';
   render();
 }
 const KIND = {apk: '갤럭시 설치 앱', home: '홈 화면 앱', web: '웹 브라우저'};
-const PC = {'받는 중': 'ok', '꺼짐': 'bad', '등록 대기': 'warn'};
+const PC = {'받는 중': 'ok', '꺼짐': 'bad', '등록 대기': 'warn', '승인 대기': 'warn'};
 const dt = s => String(s || '-').slice(0, 16).replace('T', ' ');
 function ago(s) {
   const t = Date.parse(s); if (isNaN(t)) return '';
@@ -113,8 +113,14 @@ function render() {
      <td>${esc(dt(u.last_seen))}<br><small style="color:var(--sub)">${ago(u.last_seen)}</small></td><td>${esc(String(u.first_seen || '').slice(0, 10))}</td><td>${u.opens || 0}</td></tr>`).join('')}</tbody></table>
     <div class="mobile">${U.map(u => `<div class="u"><b>${esc(u.name)}</b> <span class="${PC[u.push] || ''}" style="font-size:13px">알림 ${esc(u.push)}</span>
      <div class="r">${esc(u.model || '-')} · ${esc(KIND[u.kind] || u.kind || '-')}</div><div class="r">마지막 접속 ${esc(dt(u.last_seen))} (${ago(u.last_seen)}) · ${u.opens || 0}회 · 처음 ${esc(String(u.first_seen || '').slice(0, 10))}</div></div>`).join('')}</div>`
-    : '<div class="note">아직 기록이 없습니다. 팀원이 앱을 열면 나타납니다(서버가 10분마다 받고, 이 화면은 20분마다 갱신).</div>'}
+    : '<div class="note">아직 기록이 없습니다. 팀원이 앱을 열면 나타납니다(서버가 10분마다 받고, 이 화면은 10~20분마다 갱신).</div>'}
    <div class="note">앱을 열면 이름·기기 종류·앱 종류·알림 상태·접속 시각이 기록됩니다(같은 휴대폰은 3시간에 한 번 보내고 연 횟수는 합산). 앱 화면에 이 내용이 안내되어 있습니다.</div></div>
+  <div class="card" id="pend" style="border-left:4px solid var(--y)"><h2>알림 요청 <small>승인 대기 ${(A.pending || []).length}건</small></h2>
+   ${(A.pending || []).length ? (A.pending || []).map(p => `<div class="u pr" data-pid="${esc(p.id)}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+     <div style="flex:1;min-width:180px"><b>${esc(p.name)}</b> <span class="r">${esc(p.model || '')}${p.kind ? ' · ' + esc(KIND[p.kind] || p.kind) : ''}</span><div class="r">요청 ${esc(dt(p.requested_at))}</div></div>
+     <button class="btn" data-ap="approve">승인</button><button class="btn light" data-ap="deny">거절</button></div>`).join('')
+     + '<div class="note">승인하면 서버가 10분 안에 그 휴대폰을 등록하고 "알림 등록 완료" 알림을 보냅니다.</div>'
+     : '<div class="note">새 알림 요청이 없습니다. 팀원이 앱에서 \'알림 켜기\'를 누르면 여기에 나타납니다(10~20분 뒤).</div>'}</div>
   <div class="card"><h2>알림 등록 기기 <small>${(A.subs || []).length}대</small></h2>
    ${(A.subs || []).length ? `<table><thead><tr><th>이름</th><th>등록</th><th>마지막 성공</th></tr></thead><tbody>${A.subs.map(s => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회</small>` : ''}</td><td>${esc(dt(s.created_at))}</td><td>${esc(dt(s.last_ok_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="note">없음</div>'}</div>
   <div class="card"><h2>수집·서버 조작 <small>${S.pc_collect ? '수집은 PC · 알림은 GitHub 서버' : S.cloud ? 'GitHub 서버' : 'PC'}</small></h2>
@@ -130,19 +136,25 @@ function render() {
   <div class="card"><h2>최근 보낸 알림</h2>${(A.alerts || []).slice(0, 10).map(a => `<div class="u"><div class="r">${esc(a.at)}</div><b>${esc(a.title)}</b></div>`).join('') || '<div class="note">없음</div>'}</div>
   <div style="display:flex;gap:8px;justify-content:center;margin:8px 0 30px"><button class="btn light" id="rl">🔄 새로 고침</button><button class="btn light" id="lo">🔒 잠그기</button></div>`;
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => cmd(b.dataset.c));
+  document.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
+    const row = b.closest('.pr'), ok = await cmd(b.dataset.ap, {pid: row.dataset.pid});
+    if (ok) { row.querySelectorAll('button').forEach(x => x.remove()); const t = document.createElement('b');
+      t.className = b.dataset.ap === 'approve' ? 'ok' : 'bad'; t.textContent = b.dataset.ap === 'approve' ? '승인함 · 10분 안에 등록' : '거절함'; row.appendChild(t); }
+  });
   const pwe = $('#pwe'); if (pwe) pwe.onchange = () => cmd('set', {k: 'push_when_empty', v: pwe.checked});
   const sch = $('#sch'); if (sch) sch.onchange = () => cmd('set', {k: 'schedule_time_kst', v: sch.value});
   $('#rl').onclick = () => open_(PW).then(() => toast('새로 받았습니다')).catch(() => toast('받지 못했습니다'));
   $('#lo').onclick = () => { localStorage.removeItem(K); sessionStorage.removeItem(K); location.reload(); };
 }
 async function cmd(c, extra) {
-  const L = {run: '지금 수집', test: '시험 알림', set: '설정 변경'};
+  const L = {run: '지금 수집', test: '시험 알림', set: '설정 변경', approve: '승인', deny: '거절'};
   try {
     const msg = {t: 'cmd', c, id: Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''), ts: new Date().toISOString(), from: 'admin', ...(extra || {})};
     const r = await fetch(A.server.push.reg, {method: 'POST', body: JSON.stringify(await encrypt(msg, PW))});
     if (!r.ok) throw new Error('HTTP ' + r.status);
     toast(L[c] + ' 요청을 보냈습니다');
-  } catch (e) { toast('요청을 보내지 못했습니다: ' + (e.message || e)); }
+    return true;
+  } catch (e) { toast('요청을 보내지 못했습니다: ' + (e.message || e)); return false; }
 }
 $('#f').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('#ob'); b.disabled = true; b.textContent = '여는 중...';
