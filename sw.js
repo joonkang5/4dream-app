@@ -1,7 +1,7 @@
 /* 앱 화면은 저장해 두고(오프라인에서도 열림), 공고 자료(data.enc.json)는 항상 새로 받는다.
    PC가 보낸 '새 공고' 알림(웹 푸시)을 받아 보여 주고, 누르면 오늘 공고 화면을 연다. */
-const VER = 'fdm-v8';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VER = 'fdm-v9';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo-mark.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
