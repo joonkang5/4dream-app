@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3b5b">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="icon-192.png">
+<title>공고 알리미 관리자</title>
+<style>
+:root{--navy:#1f3b5b;--bg:#f2f4f7;--ink:#1d2430;--sub:#5b6573;--line:#e3e6ea;--ok:#1b5e20;--bad:#b71c1c;--warn:#e65100}
+*{box-sizing:border-box} html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button,select,input{font:inherit}
+.hide{display:none!important}
+header{background:var(--navy);color:#fff;padding:14px 16px} header h1{margin:0;font-size:18px} header .m{font-size:12.5px;opacity:.85}
+main{max-width:980px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000f}
+.card h2{font-size:16px;margin:0 0 10px} .card h2 small{font-weight:400;color:var(--sub);font-size:13px}
+.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
+.btn.light{background:#e8edf3;color:var(--navy)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#f4f7fb;border-radius:12px;padding:10px;text-align:center} .stat b{display:block;font-size:24px;color:var(--navy)} .stat span{font-size:12.5px;color:var(--sub)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:600}
+.ok{color:var(--ok);font-weight:700} .bad{color:var(--bad);font-weight:700} .warn{color:var(--warn);font-weight:700}
+.note{font-size:13px;color:var(--sub);margin-top:8px}
+.u{border-bottom:1px solid var(--line);padding:10px 0} .u:last-child{border:0} .u b{font-size:15px} .u .r{font-size:13px;color:var(--sub)}
+@media(min-width:700px){.mobile{display:none}} @media(max-width:699px){.desk{display:none}}
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#1f3b5b,#2c5282);padding:24px}
+#lock .box{background:#fff;border-radius:16px;padding:22px;max-width:380px;width:100%}
+#lock input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid #c9d0d8;border-radius:10px;margin:8px 0}
+.msg{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.ctl{display:grid;gap:10px} .ctl select{padding:8px;border:1px solid #c9d0d8;border-radius:10px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222c;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px}
+</style>
+</head>
+<body>
+<section id="lock">
+ <div class="box"><h1 style="margin:0 0 4px;font-size:20px">관리자 모니터링</h1>
+  <p style="margin:0;color:var(--sub);font-size:14px">앱 비밀번호(관리자용)를 넣으세요. 보기 전용 설치 앱의 열쇠로는 열리지 않습니다.</p>
+  <form id="f" autocomplete="off"><input id="pw" type="password" placeholder="앱 비밀번호" autocomplete="current-password" required>
+   <label style="font-size:14px;color:var(--sub)"><input id="rem" type="checkbox"> 이 기기에서 기억(내 기기에서만)</label><br><br>
+   <button class="btn" style="width:100%" id="ob">열기</button><div class="msg" id="lm"></div></form></div>
+</section>
+<div id="app" class="hide">
+ <header><h1 id="ht">공고 알리미 관리자</h1><div class="m" id="hm"></div></header>
+ <main id="v"></main>
+</div>
+<script>
+'use strict';
+const K = 'fdm.admin';
+let A = null, PW = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const toB64 = u8 => btoa(String.fromCharCode(...new Uint8Array(u8)));
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+async function kdf(pw, salt, iter, use) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-512'}, base, {name: 'AES-GCM', length: 256}, false, [use]);
+}
+async function decrypt(env, pw) {
+  const key = await kdf(pw, b64(env.salt), env.iter, 'decrypt');
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(env.iv)}, key, b64(env.ct));
+  if (env.z === 'gzip') return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function encrypt(obj, pw) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await kdf(pw, salt, 210000, 'encrypt');
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return {v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA512', iter: 210000, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct)};
+}
+async function open_(pw) {
+  const r = await fetch('admin.enc.json?t=' + Date.now(), {cache: 'no-store'});
+  if (r.status === 404) throw new Error('NOFILE');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  A = await decrypt(await r.json(), pw); PW = pw;
+  $('#lock').classList.add('hide'); $('#app').classList.remove('hide');
+  $('#ht').textContent = (A.company || '') + ' 공고 알리미 관리자';
+  $('#hm').textContent = '자료 기준 ' + A.at + ' · 사용 기록은 20분마다, 공고 자료는 수집 후 갱신';
+  render();
+}
+const KIND = {apk: '갤럭시 설치 앱', home: '홈 화면 앱', web: '웹 브라우저'};
+const PC = {'받는 중': 'ok', '꺼짐': 'bad', '등록 대기': 'warn'};
+const dt = s => String(s || '-').slice(0, 16).replace('T', ' ');
+function ago(s) {
+  const t = Date.parse(s); if (isNaN(t)) return '';
+  const m = (Date.now() - t) / 60000;
+  return m < 60 ? Math.max(1, Math.floor(m)) + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전';
+}
+const ST = {success: ['성공', 'ok'], partial: ['부분 성공', 'warn'], failed: ['실패', 'bad'], running: ['실행 중', ''], interrupted: ['중단', 'bad'], skipped: ['건너뜀', '']};
+function render() {
+  const U = A.users || [], S = A.server || {}, now = Date.now();
+  const n1 = U.filter(u => now - Date.parse(u.last_seen) < 86400000).length, n7 = U.filter(u => now - Date.parse(u.last_seen) < 7 * 86400000).length;
+  const np = U.filter(u => u.push === '받는 중').length;
+  $('#v').innerHTML = `
+  <div class="card"><div class="stats">
+   <div class="stat"><b>${U.length}</b><span>전체 사용자</span></div><div class="stat"><b>${n1}</b><span>24시간 내 접속</span></div>
+   <div class="stat"><b>${n7}</b><span>7일 내 접속</span></div><div class="stat"><b>${np}</b><span>알림 받는 중</span></div></div></div>
+  <div class="card"><h2>앱 사용자 <small>최근 접속순</small></h2>
+   ${U.length ? `<table class="desk"><thead><tr><th>이름</th><th>기기</th><th>앱 종류</th><th>알림</th><th>마지막 접속</th><th>처음 사용</th><th>연 횟수</th></tr></thead><tbody>
+    ${U.map(u => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.model || '-')}</td><td>${esc(KIND[u.kind] || u.kind || '-')}</td><td class="${PC[u.push] || ''}">${esc(u.push)}</td>
+     <td>${esc(dt(u.last_seen))}<br><small style="color:var(--sub)">${ago(u.last_seen)}</small></td><td>${esc(String(u.first_seen || '').slice(0, 10))}</td><td>${u.opens || 0}</td></tr>`).join('')}</tbody></table>
+    <div class="mobile">${U.map(u => `<div class="u"><b>${esc(u.name)}</b> <span class="${PC[u.push] || ''}" style="font-size:13px">알림 ${esc(u.push)}</span>
+     <div class="r">${esc(u.model || '-')} · ${esc(KIND[u.kind] || u.kind || '-')}</div><div class="r">마지막 접속 ${esc(dt(u.last_seen))} (${ago(u.last_seen)}) · ${u.opens || 0}회 · 처음 ${esc(String(u.first_seen || '').slice(0, 10))}</div></div>`).join('')}</div>`
+    : '<div class="note">아직 기록이 없습니다. 팀원이 앱을 열면 나타납니다(서버가 10분마다 받고, 이 화면은 20분마다 갱신).</div>'}
+   <div class="note">앱을 열면 이름·기기 종류·앱 종류·알림 상태·접속 시각이 기록됩니다(같은 휴대폰은 3시간에 한 번 보내고 연 횟수는 합산). 앱 화면에 이 내용이 안내되어 있습니다.</div></div>
+  <div class="card"><h2>알림 등록 기기 <small>${(A.subs || []).length}대</small></h2>
+   ${(A.subs || []).length ? `<table><thead><tr><th>이름</th><th>등록</th><th>마지막 성공</th></tr></thead><tbody>${A.subs.map(s => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회</small>` : ''}</td><td>${esc(dt(s.created_at))}</td><td>${esc(dt(s.last_ok_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="note">없음</div>'}</div>
+  <div class="card"><h2>수집·서버 조작 <small>${S.cloud ? 'GitHub 서버' : 'PC'}</small></h2>
+   <p style="margin:0 0 10px;font-size:14px">매일 <b>${esc(S.schedule || '07:00')}</b>(한국시간) 이후 자동 수집${S.last_auto ? ` · 최근 자동 수집: 예약 ${esc(S.last_auto.scheduled)} → 실제 시작 ${esc(S.last_auto.started.slice(11))}` : ''}</p>
+   ${S.push ? `<div class="ctl">
+    <button class="btn" data-c="run">▶ 지금 수집 요청</button>
+    <button class="btn light" data-c="test">🔔 모든 휴대폰에 시험 알림</button>
+    <label style="font-size:14px"><input type="checkbox" id="pwe" ${S.push_when_empty ? 'checked' : ''}> 새 공고가 없는 날도 알림 보내기</label>
+    <label style="font-size:14px">매일 자동 수집 시각 <select id="sch">${(S.choices || []).map(c => `<option ${c === S.schedule ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+   </div><div class="note">요청은 ${S.cloud ? '서버가 10분마다 확인해 처리합니다(보통 10~20분).' : 'PC 웹사이트가 켜져 있을 때 1분 안에 처리합니다.'}</div>` : '<div class="note">알림 설정이 끝나지 않아 원격 조작을 할 수 없습니다.</div>'}</div>
+  <div class="card"><h2>최근 실행 기록</h2><table><thead><tr><th>시작</th><th>종류</th><th>결과</th></tr></thead><tbody>
+   ${(A.runs || []).map(r => `<tr><td>${r.scheduled_at ? `예약 ${esc(String(r.scheduled_at).slice(11, 16))} → ` : ''}${esc(dt(r.started_at))}</td><td>${r.trigger === 'scheduled' ? '자동' : '직접'}</td><td class="${(ST[r.status] || ['', ''])[1]}">${esc((ST[r.status] || [r.status])[0])}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card"><h2>최근 보낸 알림</h2>${(A.alerts || []).slice(0, 10).map(a => `<div class="u"><div class="r">${esc(a.at)}</div><b>${esc(a.title)}</b></div>`).join('') || '<div class="note">없음</div>'}</div>
+  <div style="display:flex;gap:8px;justify-content:center;margin:8px 0 30px"><button class="btn light" id="rl">🔄 새로 고침</button><button class="btn light" id="lo">🔒 잠그기</button></div>`;
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => cmd(b.dataset.c));
+  const pwe = $('#pwe'); if (pwe) pwe.onchange = () => cmd('set', {k: 'push_when_empty', v: pwe.checked});
+  const sch = $('#sch'); if (sch) sch.onchange = () => cmd('set', {k: 'schedule_time_kst', v: sch.value});
+  $('#rl').onclick = () => open_(PW).then(() => toast('새로 받았습니다')).catch(() => toast('받지 못했습니다'));
+  $('#lo').onclick = () => { localStorage.removeItem(K); sessionStorage.removeItem(K); location.reload(); };
+}
+async function cmd(c, extra) {
+  const L = {run: '지금 수집', test: '시험 알림', set: '설정 변경'};
+  try {
+    const msg = {t: 'cmd', c, id: Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''), ts: new Date().toISOString(), from: 'admin', ...(extra || {})};
+    const r = await fetch(A.server.push.reg, {method: 'POST', body: JSON.stringify(await encrypt(msg, PW))});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    toast(L[c] + ' 요청을 보냈습니다');
+  } catch (e) { toast('요청을 보내지 못했습니다: ' + (e.message || e)); }
+}
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('#ob'); b.disabled = true; b.textContent = '여는 중...';
+  const pw = $('#pw').value;
+  try { await open_(pw); sessionStorage.setItem(K, pw); if ($('#rem').checked) localStorage.setItem(K, pw); }
+  catch (err) { $('#lm').textContent = err.name === 'OperationError' ? '비밀번호가 맞지 않습니다.' : err.message === 'NOFILE' ? '관리자 자료가 아직 없습니다. 새 버전으로 수집이 한 번 끝나면 생깁니다.' : '불러오지 못했습니다. 인터넷 연결을 확인하세요.'; }
+  b.disabled = false; b.textContent = '열기';
+});
+(async () => { const pw = sessionStorage.getItem(K) || localStorage.getItem(K); if (pw) { try { await open_(pw); } catch { /* 잠금 화면 */ } } })();
+</script>
+</body>
+</html>
