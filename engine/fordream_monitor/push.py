@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import secrets
 from urllib.parse import urlparse
@@ -90,6 +91,9 @@ def ensure_table(con):
     con.execute("""CREATE TABLE IF NOT EXISTS app_users (
       dev TEXT PRIMARY KEY, name TEXT, kind TEXT, model TEXT, notif TEXT, endpoint TEXT,
       first_seen TEXT, last_seen TEXT, opens INTEGER DEFAULT 0, ver TEXT)""")
+    # 알림 요청(관리자 승인 대기): 승인하면 push_subs로 옮기고 '알림 등록 완료'를 보낸다
+    con.execute("""CREATE TABLE IF NOT EXISTS push_pending (
+      endpoint TEXT PRIMARY KEY, sub_json TEXT NOT NULL, name TEXT, dev TEXT, requested_at TEXT)""")
 
 
 def _clip(v, n=40) -> str:
@@ -120,14 +124,92 @@ def list_users(con) -> list[dict]:
     """관리자 화면용 앱 사용자 목록(최근 접속순). 알림 주소(endpoint)는 내보내지 않고 '알림 받는 중' 여부만 붙인다."""
     ensure_table(con)
     subs = {r["endpoint"]: dict(r) for r in con.execute("SELECT endpoint, last_ok_at, last_error, fails FROM push_subs")}
+    pend = {r[0] for r in con.execute("SELECT endpoint FROM push_pending")}
     out = []
     for r in con.execute("SELECT * FROM app_users ORDER BY last_seen DESC"):
         u = dict(r)
-        sub = subs.get(u.pop("endpoint") or "")
-        u["push"] = "받는 중" if sub else ("꺼짐" if u.get("notif") != "on" else "등록 대기")
+        ep = u.pop("endpoint") or ""
+        sub = subs.get(ep)
+        u["push"] = "받는 중" if sub else ("꺼짐" if u.get("notif") != "on" else "승인 대기" if ep in pend else "등록 대기")
         u["push_ok_at"] = (sub or {}).get("last_ok_at")
         out.append(u)
     return out
+
+
+def pending_id(endpoint: str) -> str:
+    """관리자 화면에 보여 줄 요청 번호(알림 주소는 내보내지 않음)."""
+    return hashlib.sha256(endpoint.encode("utf-8")).hexdigest()[:12]
+
+
+def needs_approval(cfg) -> bool:
+    return cfg.get("push_approval", True) is not False
+
+
+def list_pending(con) -> list[dict]:
+    """관리자 화면용 알림 요청(승인 대기) 목록. 알림 주소 대신 요청 번호만 내보낸다."""
+    ensure_table(con)
+    out = []
+    for r in con.execute("SELECT p.endpoint, p.name, p.dev, p.requested_at, u.model, u.kind FROM push_pending p "
+                         "LEFT JOIN app_users u ON u.dev = p.dev ORDER BY p.requested_at DESC"):
+        out.append({"id": pending_id(r["endpoint"]), "name": r["name"], "model": r["model"] or "", "kind": r["kind"] or "",
+                    "requested_at": r["requested_at"]})
+    return out
+
+
+def _find_pending(con, pid: str):
+    for r in con.execute("SELECT * FROM push_pending"):
+        if pending_id(r["endpoint"]) == pid:
+            return r
+    return None
+
+
+def approve_pending(cfg, pid: str, session=None) -> str:
+    """승인: 알림 받는 기기로 등록하고 그 휴대폰에 '알림 등록 완료'를 보낸다."""
+    from . import db as dbm
+
+    con = dbm.connect(cfg.db_path)
+    try:
+        ensure_table(con)
+        r = _find_pending(con, str(pid or ""))
+        if not r:
+            return "이미 처리된 요청"
+        con.execute("INSERT INTO push_subs(endpoint,sub_json,name,created_at) VALUES(?,?,?,?) "
+                    "ON CONFLICT(endpoint) DO UPDATE SET sub_json=excluded.sub_json, name=excluded.name",
+                    (r["endpoint"], r["sub_json"], r["name"], iso(now_kst())))
+        con.execute("DELETE FROM push_pending WHERE endpoint=?", (r["endpoint"],))
+        dbm.set_setting(con, "app_users_changed", f"{iso(now_kst())}#ap{pid}")
+        con.commit()
+        sub, name = json.loads(r["sub_json"]), r["name"]
+    finally:
+        con.close()
+    try:
+        send_one(cfg, sub, WELCOME, session=session)
+    except Exception as e:  # noqa: BLE001
+        log.error(f"등록 확인 알림 실패: {mask_secrets(str(e))[:150]}")
+    return f"알림 승인: {name}"
+
+
+def deny_pending(cfg, pid: str) -> str:
+    from . import db as dbm
+
+    con = dbm.connect(cfg.db_path)
+    try:
+        ensure_table(con)
+        r = _find_pending(con, str(pid or ""))
+        if not r:
+            return "이미 처리된 요청"
+        con.execute("DELETE FROM push_pending WHERE endpoint=?", (r["endpoint"],))
+        if r["dev"]:
+            con.execute("UPDATE app_users SET notif='off', endpoint=NULL WHERE dev=?", (r["dev"],))
+        dbm.set_setting(con, "app_users_changed", f"{iso(now_kst())}#dn{pid}")
+        con.commit()
+        return f"알림 거절: {r['name']}"
+    finally:
+        con.close()
+
+
+WELCOME = {"title": "공고 알리미 알림 등록 완료", "body": "관리자가 승인했습니다. 이제 매일 아침 새 공고 알림을 받습니다.",
+           "url": "./#/today", "tag": "welcome"}
 
 
 def list_subs(con) -> list[dict]:
@@ -369,6 +451,7 @@ def sync_registrations(cfg, session=None, on_cmd=None) -> int:
             continue
         if req.get("t") == "unsub":
             con.execute("DELETE FROM push_subs WHERE endpoint=?", (sub["endpoint"],))
+            con.execute("DELETE FROM push_pending WHERE endpoint=?", (sub["endpoint"],))
             if req.get("dev"):
                 con.execute("UPDATE app_users SET notif='off', endpoint=NULL WHERE dev=?", (_clip(req.get("dev")),))
                 seen += 1
@@ -380,6 +463,13 @@ def sync_registrations(cfg, session=None, on_cmd=None) -> int:
             seen += 1
         name = str(req.get("name") or "이름 없음")[:40]
         exists = con.execute("SELECT 1 FROM push_subs WHERE endpoint=?", (sub["endpoint"],)).fetchone()
+        if not exists and needs_approval(cfg):   # 새 기기는 관리자 승인 뒤에 등록
+            con.execute("INSERT INTO push_pending(endpoint,sub_json,name,dev,requested_at) VALUES(?,?,?,?,?) "
+                        "ON CONFLICT(endpoint) DO UPDATE SET sub_json=excluded.sub_json, name=excluded.name, dev=excluded.dev",
+                        (sub["endpoint"], json.dumps({"endpoint": sub["endpoint"], "keys": sub["keys"]}), name,
+                         _clip(req.get("dev")) or None, iso(now_kst())))
+            seen += 1
+            continue
         con.execute("INSERT INTO push_subs(endpoint,sub_json,name,created_at) VALUES(?,?,?,?) "
                     "ON CONFLICT(endpoint) DO UPDATE SET sub_json=excluded.sub_json, name=excluded.name",
                     (sub["endpoint"], json.dumps({"endpoint": sub["endpoint"], "keys": sub["keys"]}), name, iso(now_kst())))
@@ -394,8 +484,7 @@ def sync_registrations(cfg, session=None, on_cmd=None) -> int:
     con.close()
     for sub in welcome:
         try:
-            send_one(cfg, sub, {"title": "공고 알리미 알림 등록 완료", "body": "이제 매일 아침 새 공고 알림을 받습니다.",
-                                "url": "./#/today", "tag": "welcome"}, session=session)
+            send_one(cfg, sub, {**WELCOME, "body": "이제 매일 아침 새 공고 알림을 받습니다."}, session=session)
         except Exception as e:  # noqa: BLE001
             log.error(f"등록 확인 알림 실패: {mask_secrets(str(e))[:150]}")
     if added:
@@ -439,8 +528,9 @@ def send_test(cfg, endpoint: str | None = None) -> str:
     """시험 알림. endpoint를 주면(휴대폰 앱에서 요청) 그 휴대폰에만, 없으면(PC 화면) 등록된 모든 휴대폰에."""
     if not push_ready(cfg):
         return "알리미 앱 알림이 아직 설정되지 않았습니다."
-    ok, bad, gone = send_all(cfg, {"title": "공고 알리미 시험 알림", "body": "이 알림이 보이면 정상입니다. 누르면 오늘 공고가 열립니다.",
-                                   "url": "./#/today", "tag": "test"}, only_endpoint=endpoint)
+    # 시험 알림은 알림만 뜨게 한다(누르면 닫히기만 하고 앱은 열지 않음, '최근 알림' 기록에도 남기지 않음)
+    ok, bad, gone = send_all(cfg, {"title": "🔔 공고 알리미 시험 알림", "body": "알림이 잘 오는지 확인하는 시험 알림입니다. 따로 하실 일은 없습니다.",
+                                   "url": "", "tag": "test", "test": True}, only_endpoint=endpoint)
     if not (ok or bad or gone):
         if endpoint:
             return "요청한 휴대폰이 아직 등록되지 않았습니다(알림 켜기 후 등록 완료 알림을 먼저 받아야 함)."

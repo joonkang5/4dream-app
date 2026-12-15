@@ -285,6 +285,9 @@ def build_admin_data(cfg, data: dict | None = None) -> dict:
     con = dbm.connect(cfg.db_path)
     try:
         users = list_users(con)
+        from .push import list_pending
+
+        pending = list_pending(con)
         subs = [{"name": s["name"], "created_at": s["created_at"], "last_ok_at": s["last_ok_at"],
                  "fails": s["fails"], "last_error": (s["last_error"] or "")[:120]} for s in list_subs(con)]
         runs = [dict(r) for r in con.execute(
@@ -296,7 +299,7 @@ def build_admin_data(cfg, data: dict | None = None) -> dict:
     if data is not None:
         srv.update(generated_at=data.get("generated_at"), counts=data.get("counts"))
     return {"v": 1, "at": now_kst().strftime("%Y-%m-%d %H:%M"), "company": cfg.get("company_name"), "users": users,
-            "subs": subs, "runs": runs, "alerts": alerts, "server": srv, "app_url": app_url(cfg)}
+            "pending": pending, "subs": subs, "runs": runs, "alerts": alerts, "server": srv, "app_url": app_url(cfg)}
 
 
 def publish_admin(cfg, session=None) -> str:

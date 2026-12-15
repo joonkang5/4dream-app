@@ -340,6 +340,7 @@ def _pc_mailbox(c):
 
     cmds = take_queued_cmds(c)
     sync_registrations(c, on_cmd=cmds.append)
+    res = {}
     if cmds:
         res = handle_cmds(c, cmds)
         if res["run"]:
@@ -350,7 +351,7 @@ def _pc_mailbox(c):
             _cache.update(key=None)
     from .cloud import admin_due, mark_admin_published
 
-    if admin_due(c):   # 앱 사용 기록이 바뀌었으면 관리자 웹 자료도 갱신(20분에 한 번까지)
+    if res.get("admin") or admin_due(c):   # 앱 사용 기록이 바뀌었으면 관리자 웹 자료도 갱신(10분에 한 번까지, 승인·거절은 바로)
         from .mobile import publish_admin
 
         try:

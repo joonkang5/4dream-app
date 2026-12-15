@@ -418,6 +418,13 @@ def handle_cmds(cfg, cmds: list[dict], session=None, now=None) -> dict:
                         if isinstance(m.get(k), str)}
                 if vals and con.execute("SELECT 1 FROM notices WHERE id=?", (nid,)).fetchone():
                     set_note(con, nid, **vals)
+            elif c in ("approve", "deny"):
+                from .push import approve_pending, deny_pending
+
+                con.commit()
+                pid = str(m.get("pid") or "")[:20]
+                out["msgs"].append(approve_pending(cfg, pid, session=session) if c == "approve" else deny_pending(cfg, pid))
+                out["admin"] = True   # 관리자 화면에 바로 반영
             elif c == "remove":
                 con.execute("DELETE FROM push_subs WHERE endpoint=?", (str(m.get("endpoint") or ""),))
         con.commit()
@@ -426,7 +433,7 @@ def handle_cmds(cfg, cmds: list[dict], session=None, now=None) -> dict:
     return out
 
 
-ADMIN_EVERY_MIN = 20
+ADMIN_EVERY_MIN = 10
 
 
 def admin_due(cfg, now=None) -> bool:
@@ -549,7 +556,7 @@ def cloud_job(root: Path | None = None, session=None, now=None) -> int:
     elif res["publish"]:
         _publish_only(cfg, gh)
         summary.append("앱 자료 다시 올림")
-    elif admin_due(cfg, now):
+    elif res.get("admin") or admin_due(cfg, now):
         try:
             from .mobile import publish_admin
 

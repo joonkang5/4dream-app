@@ -1,6 +1,6 @@
 /* 앱 화면은 저장해 두고(오프라인에서도 열림), 공고 자료(data.enc.json)는 항상 새로 받는다.
    PC가 보낸 '새 공고' 알림(웹 푸시)을 받아 보여 주고, 누르면 오늘 공고 화면을 연다. */
-const VER = 'fdm-v9';
+const VER = 'fdm-v10';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'logo-mark.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -25,11 +25,12 @@ self.addEventListener('push', e => {
   const title = d.title || '공고 알리미';
   e.waitUntil(self.registration.showNotification(title, {
     body: d.body || '새 공고를 확인하세요.', tag: d.tag || 'daily', renotify: true,
-    icon: 'icon-192.png', badge: 'icon-192.png', data: {url: d.url || './#/today'},
+    icon: 'icon-192.png', badge: 'icon-192.png', data: {url: d.url || './#/today', test: !!d.test},
   }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  if (e.notification.data && e.notification.data.test) return;   // 시험 알림: 닫기만 한다
   const target = new URL((e.notification.data && e.notification.data.url) || './#/today', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
     for (const c of list) {
