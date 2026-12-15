@@ -437,7 +437,7 @@ function pushCard() {
   const st = pushState();
   let body;
   const wait = isCloud() ? '서버가 10~20분 안에' : 'PC 웹사이트가 켜져 있으면 1~2분 안에';
-  if (st) body = `<p style="margin:0 0 8px;font-size:14px">이 휴대폰(<b>${esc(st.name)}</b>)은 알림을 받도록 등록했습니다.<br><small style="color:var(--sub)">등록 요청: ${esc(st.at)} · ${wait} "알림 등록 완료" 알림이 옵니다. 오지 않으면 '다시 등록'을 누르세요.</small></p>
+  if (st) body = `<p style="margin:0 0 8px;font-size:14px">이 휴대폰(<b>${esc(st.name)}</b>)은 알림을 받도록 등록했습니다.<br><small style="color:var(--sub)">등록 요청: ${esc(st.at)} · 관리자가 승인하면 "알림 등록 완료" 알림이 옵니다(승인 뒤 ${wait.replace(' 안에', '')} 안에). 오래 오지 않으면 관리자에게 알려 주세요.</small></p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn light" onclick="pushOn(true)">다시 등록</button><button class="btn light" onclick="pushOff()">알림 끄기</button></div>
 `;
   else if (isIOS && !standalone) body = `<p style="margin:0;font-size:14px">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 켤 수 있습니다. 아래 '홈 화면에 앱 추가'를 먼저 한 뒤, 홈 화면의 아이콘으로 앱을 열어 여기서 알림을 켜 주세요. (iOS 16.4 이상)<br><small>홈 화면 앱을 처음 열면 한 번만 초대 링크를 붙여넣어야 합니다(아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로라서).</small></p>`;
