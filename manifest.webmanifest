@@ -1,0 +1,16 @@
+{
+  "name": "공고 알리미",
+  "short_name": "공고알리미",
+  "description": "매일 아침 새 사업공고 알림과 받은 공고 보관함",
+  "start_url": "./#/today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f3b5b",
+  "theme_color": "#1f3b5b",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
