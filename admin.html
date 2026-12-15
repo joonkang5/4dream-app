@@ -110,14 +110,14 @@ function render() {
    <div class="note">앱을 열면 이름·기기 종류·앱 종류·알림 상태·접속 시각이 기록됩니다(같은 휴대폰은 3시간에 한 번 보내고 연 횟수는 합산). 앱 화면에 이 내용이 안내되어 있습니다.</div></div>
   <div class="card"><h2>알림 등록 기기 <small>${(A.subs || []).length}대</small></h2>
    ${(A.subs || []).length ? `<table><thead><tr><th>이름</th><th>등록</th><th>마지막 성공</th></tr></thead><tbody>${A.subs.map(s => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회</small>` : ''}</td><td>${esc(dt(s.created_at))}</td><td>${esc(dt(s.last_ok_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="note">없음</div>'}</div>
-  <div class="card"><h2>수집·서버 조작 <small>${S.cloud ? 'GitHub 서버' : 'PC'}</small></h2>
-   <p style="margin:0 0 10px;font-size:14px">매일 <b>${esc(S.schedule || '07:00')}</b>(한국시간) 이후 자동 수집${S.last_auto ? ` · 최근 자동 수집: 예약 ${esc(S.last_auto.scheduled)} → 실제 시작 ${esc(S.last_auto.started.slice(11))}` : ''}</p>
+  <div class="card"><h2>수집·서버 조작 <small>${S.pc_collect ? '수집은 PC · 알림은 GitHub 서버' : S.cloud ? 'GitHub 서버' : 'PC'}</small></h2>
+   <p style="margin:0 0 10px;font-size:14px">매일 <b>${esc(S.schedule || '07:00')}</b>(한국시간) 이후 자동 수집${S.pc_collect ? '(PC가 꺼져 있었으면 켤 때)' : ''}${S.last_auto ? ` · 최근 자동 수집: 예약 ${esc(S.last_auto.scheduled)} → 실제 시작 ${esc(S.last_auto.started.slice(11))}` : ''}</p>
    ${S.push ? `<div class="ctl">
     <button class="btn" data-c="run">▶ 지금 수집 요청</button>
     <button class="btn light" data-c="test">🔔 모든 휴대폰에 시험 알림</button>
     <label style="font-size:14px"><input type="checkbox" id="pwe" ${S.push_when_empty ? 'checked' : ''}> 새 공고가 없는 날도 알림 보내기</label>
     <label style="font-size:14px">매일 자동 수집 시각 <select id="sch">${(S.choices || []).map(c => `<option ${c === S.schedule ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-   </div><div class="note">요청은 ${S.cloud ? '서버가 10분마다 확인해 처리합니다(보통 10~20분).' : 'PC 웹사이트가 켜져 있을 때 1분 안에 처리합니다.'}</div>` : '<div class="note">알림 설정이 끝나지 않아 원격 조작을 할 수 없습니다.</div>'}</div>
+   </div><div class="note">요청은 ${S.pc_collect ? '서버가 10분마다 받아 PC에 넘깁니다. PC가 켜져 있고 웹사이트가 실행 중이면 보통 10~20분 안에 수집을 시작하고, 꺼져 있으면 PC를 켤 때 수집합니다.' : S.cloud ? '서버가 10분마다 확인해 처리합니다(보통 10~20분).' : 'PC 웹사이트가 켜져 있을 때 1분 안에 처리합니다.'}</div>` : '<div class="note">알림 설정이 끝나지 않아 원격 조작을 할 수 없습니다.</div>'}</div>
   <div class="card"><h2>최근 실행 기록</h2><table><thead><tr><th>시작</th><th>종류</th><th>결과</th></tr></thead><tbody>
    ${(A.runs || []).map(r => `<tr><td>${r.scheduled_at ? `예약 ${esc(String(r.scheduled_at).slice(11, 16))} → ` : ''}${esc(dt(r.started_at))}</td><td>${r.trigger === 'scheduled' ? '자동' : '직접'}</td><td class="${(ST[r.status] || ['', ''])[1]}">${esc((ST[r.status] || [r.status])[0])}</td></tr>`).join('')}</tbody></table></div>
   <div class="card"><h2>최근 보낸 알림</h2>${(A.alerts || []).slice(0, 10).map(a => `<div class="u"><div class="r">${esc(a.at)}</div><b>${esc(a.title)}</b></div>`).join('') || '<div class="note">없음</div>'}</div>
