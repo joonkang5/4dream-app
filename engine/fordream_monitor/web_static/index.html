@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공고 알리미 · PC 모니터링</title>
+<style>
+:root{--navy:#1f3b5b;--navy2:#2c5282;--bg:#f2f4f7;--card:#fff;--ink:#1d2430;--sub:#5b6573;--line:#e3e6ea;
+ --p1:#c62828;--p2:#ef6c00;--p3:#546e7a;--ok:#1b5e20;--bad:#b71c1c;--hl:#eef4ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","맑은 고딕",-apple-system,"Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+a{color:var(--navy2)}
+header{background:var(--navy);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px;white-space:nowrap}
+header .meta{font-size:13px;opacity:.85;flex:1;min-width:200px}
+header .btn{background:#fff;color:var(--navy)}
+nav{display:flex;gap:4px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hdr,52px);z-index:4}
+nav a{padding:11px 14px;text-decoration:none;color:var(--sub);border-bottom:3px solid transparent;font-weight:600}
+nav a.on{color:var(--navy);border-color:var(--navy)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.btn{border:0;border-radius:8px;padding:8px 14px;background:var(--navy);color:#fff;font-weight:600;cursor:pointer;font-size:14px;text-decoration:none;display:inline-block}
+.btn.light{background:#e8edf3;color:var(--navy)} .btn.small{padding:5px 10px;font-size:13px} .btn:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 2px #0000000f;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px;color:var(--navy)} .card h2 small{font-weight:400;color:var(--sub);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:#f5f7fa;border-radius:10px;padding:12px;text-align:center;cursor:pointer}
+.stat b{display:block;font-size:26px;color:var(--navy)} .stat span{color:var(--sub);font-size:13px}
+.note{color:var(--sub);font-size:13px;margin-top:8px}
+.banner{background:#fff4e5;color:#8a4b00;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.banner.bad{background:#fdecea;color:var(--bad)}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:#e8edf3;color:var(--navy);white-space:nowrap}
+.badge.P1{background:var(--p1);color:#fff}.badge.P2{background:var(--p2);color:#fff}.badge.P3{background:var(--p3);color:#fff}
+.badge.new{background:#e3f2fd;color:#0d47a1}.badge.chg{background:#fff3e0;color:#e65100}.badge.watch{background:#e8f5e9;color:#1b5e20}
+.badge.soon{background:var(--bad);color:#fff}.badge.closed{background:#eee;color:#777}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.filters input[type=search]{flex:1;min-width:260px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+select{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:5px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.layout{display:grid;grid-template-columns:1fr 420px;gap:14px;align-items:start}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}}
+table.list{width:100%;border-collapse:collapse;background:#fff}
+table.list th{background:#e8edf3;text-align:left;padding:8px;font-size:13px;position:sticky;top:var(--stick,96px);z-index:2;cursor:pointer;white-space:nowrap}
+table.list td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:top}
+table.list tr:hover td{background:#fafbfc} table.list tr.sel td{background:var(--hl)}
+td.t{font-weight:600} td.t small{display:block;font-weight:400;color:var(--sub)}
+.detail{position:sticky;top:calc(var(--stick,96px) + 10px);max-height:calc(100vh - var(--stick,96px) - 24px);overflow:auto}
+dl.kv{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;margin:0;font-size:13.5px} dl.kv dt{color:var(--sub)} dl.kv dd{margin:0;word-break:break-word}
+.form{display:grid;grid-template-columns:92px 1fr;gap:8px 10px;align-items:center;margin-top:10px}
+.form input,.form select,.form textarea{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;font:inherit}
+.form textarea{min-height:70px}
+.empty{color:var(--sub);text-align:center;padding:30px}
+.day{border-top:1px solid var(--line);padding:8px 0}
+.day summary{cursor:pointer;font-weight:700;padding:4px 0}
+.mini{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+.mini:hover{background:#fafbfc}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;z-index:20}
+.stages{font-size:13px;margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="htitle">공고 알리미</h1>
+ <div class="meta" id="hmeta">불러오는 중...</div>
+ <a class="btn light small" id="pdfbtn" target="_blank" style="display:none">📄 오늘 보고서 PDF</a>
+ <button class="btn small" id="runbtn">▶ 지금 수집</button>
+</header>
+<nav>
+ <a href="#/today" data-tab="today">오늘</a>
+ <a href="#/all" data-tab="all">전체 공고</a>
+ <a href="#/archive" data-tab="archive">보관함(날짜별)</a>
+ <a href="#/mine" data-tab="mine">관리 중</a>
+ <a href="#/app" data-tab="app">알리미 앱</a>
+ <a href="#/users" data-tab="users">앱 사용자</a>
+ <a href="#/status" data-tab="status">수집 상태</a>
+</nav>
+<main id="view"><div class="empty">불러오는 중...</div></main>
+
+<script>
+function fitSticky() {
+  const h = document.querySelector('header'), n = document.querySelector('nav');
+  if (!h || !n) return;
+  document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px');
+  document.documentElement.style.setProperty('--stick', (h.offsetHeight + n.offsetHeight) + 'px');
+}
+window.addEventListener('resize', fitSticky);
+window.addEventListener('load', fitSticky);
+document.addEventListener('DOMContentLoaded', fitSticky);
+if (window.ResizeObserver) document.addEventListener('DOMContentLoaded', () => { const ro = new ResizeObserver(fitSticky); ro.observe(document.querySelector('header')); ro.observe(document.querySelector('nav')); });
+
+'use strict';
+let D = null, BYID = new Map(), SEL = null;
+const S = {q: '', chip: 'open', stage: '', field: '', pri: '', sort: 'pri', dir: 1, limit: 300};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-FDM': '1'}, body: JSON.stringify(body || {})});
+  return r.json();
+}
+
+/* ---------- 계산 ---------- */
+function daysLeft(x) { const s = x.deadline_at || x.opinion_deadline_at; if (!s) return null; const t = Date.parse(s); return isNaN(t) ? null : (t - Date.now()) / 86400000; }
+function liveStatus(x) { if (x.status === '취소' || x.status === '계획') return x.status; const d = daysLeft(x); return d !== null && d < 0 ? '마감' : x.status; }
+const isOpen = x => ['진행', '계획'].includes(liveStatus(x));
+const PRI = {P1: 0, P2: 1, P3: 2, '보류': 3, '제외': 4};
+const byPri = (a, b) => (PRI[a.priority] ?? 9) - (PRI[b.priority] ?? 9) || ((daysLeft(a) ?? 999) - (daysLeft(b) ?? 999));
+const firstDay = x => String(x.first_seen || '').slice(0, 10);
+function dd(x) {
+  const st = liveStatus(x);
+  if (st === '마감' || st === '취소') return `<span class="badge closed">${esc(st)}</span>`;
+  if (x.stage === '발주계획') return `<span class="badge">발주예정 ${esc(x.planned_period || '')}</span>`;
+  const d = daysLeft(x); if (d === null) return '';
+  const n = Math.floor(d); return `<span class="badge ${d <= 3 ? 'soon' : ''}">${n <= 0 ? '오늘 마감' : 'D-' + n}</span>`;
+}
+const badges = x => `${x.priority ? `<span class="badge ${esc(x.priority)}">${esc(x.priority)}</span> ` : ''}${x.is_new ? '<span class="badge new">새 공고</span> ' : ''}${x.changes && x.changes.length ? '<span class="badge chg">변경</span> ' : ''}${x.is_watch ? '<span class="badge watch">관심사업</span> ' : ''}`;
+
+/* ---------- 표 ---------- */
+const COLS = [['priority', '순위'], ['stage', '단계'], ['title', '사업명 · 기관'], ['deadline', '기한'], ['budget', '사업비'], ['owner', '담당'], ['decision', '참여 결정']];
+function sortArr(arr) {
+  const k = S.sort, dir = S.dir;
+  if (k === 'pri') return arr.sort(byPri);
+  if (k === 'deadline') return arr.sort((a, b) => ((daysLeft(a) ?? 1e9) - (daysLeft(b) ?? 1e9)) * dir);
+  if (k === 'first') return arr.sort((a, b) => String(b.first_seen).localeCompare(String(a.first_seen)));
+  return arr.sort((a, b) => String(a[k] ?? '').localeCompare(String(b[k] ?? ''), 'ko') * dir);
+}
+function tableHtml(arr) {
+  if (!arr.length) return '<div class="card empty">조건에 맞는 공고가 없습니다.</div>';
+  return `<table class="list"><thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}">${l}${S.sort === k ? (S.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>
+  ${arr.map(x => `<tr data-id="${x.id}" class="${SEL === x.id ? 'sel' : ''}">
+   <td>${x.priority ? `<span class="badge ${esc(x.priority)}">${esc(x.priority)}</span>` : ''}</td>
+   <td><small>${esc(x.stage)}</small></td>
+   <td class="t">${badges(x).replace(/<span class="badge P\d">P\d<\/span> /, '')}${esc(x.title)}<small>${esc(x.org)}</small></td>
+   <td>${dd(x)}<br><small>${esc(x.deadline || '')}</small></td>
+   <td><small>${esc(x.budget || '')}</small></td>
+   <td>${esc(x.owner || '')}</td><td>${esc(x.decision || '')}${x.done ? ' ✔' : ''}</td></tr>`).join('')}</tbody></table>`;
+}
+function bindTable(rerender) {
+  document.querySelectorAll('table.list tbody tr').forEach(tr => tr.addEventListener('click', () => { SEL = Number(tr.dataset.id); showDetail(); document.querySelectorAll('table.list tr').forEach(r => r.classList.toggle('sel', r === tr)); }));
+  document.querySelectorAll('table.list th').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.k === 'priority' ? 'pri' : th.dataset.k;
+    if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = 1; } rerender();
+  }));
+}
+
+/* ---------- 상세·관리 입력 ---------- */
+function showDetail() {
+  const box = $('#detail'); if (!box) return;
+  const x = BYID.get(SEL);
+  if (!x) { box.innerHTML = '<div class="card empty">왼쪽 표에서 공고를 누르면 자세한 내용과 관리 입력란이 나옵니다.</div>'; return; }
+  const elig = Object.entries(x.eligibility || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>');
+  const acts = (x.actions || []).map(a => `<li>${esc(a.action)} <small>(~${esc(a.due)})</small></li>`).join('');
+  const chg = (x.changes || []).map(c => `<li>[${esc(c.type)}] ${esc(c.field)}: ${esc(c.old || '없음')} → ${esc(c.new || '없음')}</li>`).join('');
+  box.innerHTML = `<div class="card">
+   <div>${badges(x)}<span class="badge">${esc(x.stage)}</span> ${dd(x)}</div>
+   <h2 style="margin-top:8px">${esc(x.title)}</h2>
+   ${x.url ? `<a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">🔗 원문 보기</a>` : '<span class="note">원문 링크 없음</span>'}
+   <dl class="kv" style="margin-top:12px">
+    <dt>기관</dt><dd>${esc(x.org)}</dd>
+    <dt>기한</dt><dd>${esc(x.deadline)}${x.apply_period ? '<br><small>' + esc(x.apply_period) + '</small>' : ''}</dd>
+    <dt>사업비</dt><dd>${esc(x.budget || '-')}${x.budget_note ? '<br><small>' + esc(x.budget_note) + '</small>' : ''}</dd>
+    <dt>분야</dt><dd>${esc((x.fields || []).join(', ') || '-')}</dd>
+    <dt>공고번호</dt><dd>${esc(x.notice_no || '-')} ${esc(x.notice_ord || '')}</dd>
+    <dt>게시 / 발견</dt><dd>${esc(x.posted || '-')} / ${esc(x.first_seen || '-')}</dd>
+    <dt>주요 과업</dt><dd>${esc(x.tasks || '-')}</dd>
+    <dt>우선순위</dt><dd>${esc(x.priority || '-')}<br><small>${esc(x.priority_reason || '')}</small></dd>
+    <dt>기술 적합도</dt><dd>${esc(x.fit || '-')}<br><small>${esc(x.fit_reason || '')}</small></dd>
+    <dt>참여 자격</dt><dd>${esc(x.elig || '-')}<br><small>${esc(x.elig_reason || '')}</small>${elig ? '<br><small>' + elig + '</small>' : ''}</dd>
+    <dt>원문 검증</dt><dd><small>${esc(x.verify || '-')} ${esc(x.verify_note || '')}</small></dd>
+   </dl>
+   ${acts ? `<h2 style="margin-top:12px;font-size:14px">다음 할 일</h2><ul style="margin:0;padding-left:18px">${acts}</ul>` : ''}
+   ${chg ? `<h2 style="margin-top:12px;font-size:14px">오늘 변경</h2><ul style="margin:0;padding-left:18px">${chg}</ul>` : ''}
+  </div>
+  <div class="card"><h2>관리 입력 <small>자동 수집이 덮어쓰지 않음</small></h2>
+   <div class="form">
+    <label>담당자</label><input id="f_owner" value="${esc(x.owner || '')}" placeholder="예: 최준강">
+    <label>참여 결정</label><select id="f_decision">${['', '검토 중', '참여', '불참', '보류'].map(v => `<option ${v === (x.decision || '') ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>자격 확인</label><select id="f_elig">${['', '충족 확인', '추가 확인', '불충족'].map(v => `<option ${v === (x.elig_override || '') ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>완료</label><select id="f_done">${['', '완료'].map(v => `<option ${v === (x.done || '') ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>메모</label><textarea id="f_memo">${esc(x.memo || '')}</textarea>
+    <span></span><button class="btn" id="savebtn">저장</button>
+   </div>
+   <div class="note">저장하면 사용자입력.csv에도 반영되고, 다음 수집 때 우선순위 계산에 쓰입니다.</div></div>`;
+  $('#savebtn').addEventListener('click', async () => {
+    const body = {id: x.id, owner: $('#f_owner').value, decision: $('#f_decision').value, done: $('#f_done').value, memo: $('#f_memo').value, elig: $('#f_elig').value};
+    const r = await post('/api/note', body); toast(r.msg || '저장했습니다');
+    if (r.ok) { Object.assign(x, {owner: body.owner, decision: body.decision, done: body.done, memo: body.memo, elig_override: body.elig}); route(true); }
+  });
+}
+
+/* ---------- 화면 ---------- */
+function vToday() {
+  if (D.empty) return '<div class="card empty">아직 수집한 공고가 없습니다. 오른쪽 위 <b>▶ 지금 수집</b>을 눌러 주세요.</div>';
+  const N = D.notices;
+  const top = (D.top3 || []).map(i => BYID.get(i)).filter(Boolean);
+  const soon = N.filter(x => isOpen(x) && daysLeft(x) !== null && daysLeft(x) >= 0 && daysLeft(x) <= 3).sort((a, b) => daysLeft(a) - daysLeft(b));
+  const fresh = N.filter(x => x.is_new).sort(byPri);
+  const chg = N.filter(x => x.changes && x.changes.length && !x.is_new);
+  return `${D.determinate ? '' : `<div class="banner bad">⚠ ${esc(D.det_note)}</div>`}
+  ${D.docs_missing && D.docs_missing.length ? '<div class="banner">회사 역량 자료(회사자료\\포드림_사업.md)가 아직 없어 적합도가 "근거 자료 미등록"으로 나옵니다.</div>' : ''}
+  <div class="card"><h2>${esc(D.day)} 요약 <small>${esc(D.det_note)}</small></h2>
+   <div class="stats">
+    <div class="stat" data-go="#/all?chip=new"><b>${D.counts.new}</b><span>새 공고</span></div>
+    <div class="stat" data-go="#/all?chip=chg"><b>${D.counts.changed}</b><span>변경</span></div>
+    <div class="stat" data-go="#/all?chip=soon"><b>${soon.length}</b><span>3일 내 마감</span></div>
+    <div class="stat" data-go="#/all?chip=pri"><b>${N.filter(x => isOpen(x) && ['P1', 'P2'].includes(x.priority)).length}</b><span>우선 검토(P1·P2)</span></div>
+   </div>
+   <ol style="margin:12px 0 0;padding-left:20px">${(D.exec || []).map(l => `<li>${esc(l)}</li>`).join('')}</ol></div>
+  <div class="layout"><div>
+   <div class="card"><h2>우선 검토 <small>${top.length}건</small></h2>${top.length ? tableHtml(top) : '<div class="empty">없음</div>'}</div>
+   <div class="card"><h2>마감 임박(3일 이내) <small>${soon.length}건</small></h2>${soon.length ? tableHtml(soon.slice(0, 50)) : '<div class="empty">없음</div>'}</div>
+   <div class="card"><h2>오늘 새 공고 <small>${fresh.length}건</small></h2>${fresh.length ? tableHtml(fresh.slice(0, 100)) : '<div class="empty">오늘 새로 올라온 공고가 없습니다.</div>'}
+    ${fresh.length > 100 ? '<a class="btn light" href="#/all?chip=new">전체 보기</a>' : ''}</div>
+   ${chg.length ? `<div class="card"><h2>변경된 공고 <small>${chg.length}건</small></h2>${tableHtml(chg)}</div>` : ''}
+  </div><div id="detail" class="detail"></div></div>`;
+}
+
+function filtered() {
+  const q = S.q.trim().toLowerCase();
+  return D.notices.filter(x => {
+    if (q && !(x.title + ' ' + x.org + ' ' + (x.tasks || '') + ' ' + (x.notice_no || '') + ' ' + (x.memo || '') + ' ' + (x.owner || '')).toLowerCase().includes(q)) return false;
+    if (S.stage && x.stage !== S.stage) return false;
+    if (S.field && !(x.fields || []).includes(S.field)) return false;
+    if (S.pri && x.priority !== S.pri) return false;
+    const d = daysLeft(x);
+    switch (S.chip) {
+      case 'open': return isOpen(x);
+      case 'new': return x.is_new;
+      case 'pri': return isOpen(x) && ['P1', 'P2'].includes(x.priority);
+      case 'soon': return isOpen(x) && d !== null && d >= 0 && d <= 3;
+      case 'chg': return x.changes && x.changes.length;
+      case 'watch': return x.is_watch;
+    }
+    return true;
+  });
+}
+function vAll(params) {
+  if (params.get('chip')) S.chip = params.get('chip');
+  const fields = [...new Set(D.notices.flatMap(x => x.fields || []))].sort();
+  const stages = ['발주계획', '사전규격', '입찰공고', '정부지원사업', 'R&D공고'];
+  const chips = [['open', '진행 중'], ['new', '새 공고'], ['pri', 'P1·P2'], ['soon', '3일 내 마감'], ['chg', '변경'], ['watch', '관심사업'], ['all', '전체']];
+  return `<div class="filters"><input type="search" id="q" placeholder="사업명·기관·과업·공고번호·메모 검색" value="${esc(S.q)}">
+   <select id="stage"><option value="">모든 단계</option>${stages.map(s => `<option ${S.stage === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+   <select id="field"><option value="">모든 분야</option>${fields.map(s => `<option ${S.field === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+   <select id="pri"><option value="">모든 순위</option>${['P1', 'P2', 'P3', '보류', '제외'].map(s => `<option ${S.pri === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+   <select id="sortsel"><option value="pri">우선순위순</option><option value="deadline" ${S.sort === 'deadline' ? 'selected' : ''}>마감 빠른순</option><option value="first" ${S.sort === 'first' ? 'selected' : ''}>최근 발견순</option></select></div>
+   <div class="chips" style="margin-bottom:10px">${chips.map(([k, l]) => `<button class="chip ${S.chip === k ? 'on' : ''}" data-chip="${k}">${l}</button>`).join('')}<span class="note" id="cnt" style="margin:4px 0 0 8px"></span></div>
+   <div class="layout"><div id="res"></div><div id="detail" class="detail"></div></div>`;
+}
+function renderAll() {
+  const arr = sortArr(filtered());
+  $('#cnt').textContent = arr.length + '건' + (arr.length > S.limit ? ` (앞 ${S.limit}건 표시 · 검색으로 좁혀 보세요)` : '');
+  $('#res').innerHTML = tableHtml(arr.slice(0, S.limit)); bindTable(renderAll); showDetail();
+}
+function bindAll() {
+  $('#q').addEventListener('input', e => { S.q = e.target.value; renderAll(); });
+  document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { S.chip = b.dataset.chip; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); renderAll(); }));
+  ['stage', 'field', 'pri'].forEach(id => $('#' + id).addEventListener('change', e => { S[id] = e.target.value; renderAll(); }));
+  $('#sortsel').addEventListener('change', e => { S.sort = e.target.value; S.dir = 1; renderAll(); });
+  renderAll();
+}
+
+function vArchive() {
+  const days = new Map();
+  D.notices.forEach(x => { const d = firstDay(x); if (!d) return; if (!days.has(d)) days.set(d, []); days.get(d).push(x); });
+  const keys = [...days.keys()].sort().reverse().slice(0, 120);
+  return `<div class="layout"><div class="card"><h2>보관함 <small>처음 발견한 날짜별 · 최근 ${keys.length}일</small></h2>
+   ${keys.map((k, i) => { const a = days.get(k).sort(byPri); const p = a.filter(x => ['P1', 'P2'].includes(x.priority)).length;
+     return `<details class="day" ${i === 0 ? 'open' : ''}><summary>${esc(k)} · ${a.length}건${p ? ` · 우선 검토 ${p}건` : ''}</summary>
+      ${a.slice(0, 300).map(x => `<div class="mini" data-id="${x.id}">${badges(x)}<span>${esc(x.title)}</span><small class="note" style="margin:0">${esc(x.org)} · ${esc(x.deadline || '')}</small></div>`).join('')}
+      ${a.length > 300 ? `<div class="note">외 ${a.length - 300}건은 '전체 공고'에서 검색하세요.</div>` : ''}</details>`; }).join('') || '<div class="empty">아직 자료가 없습니다.</div>'}
+  </div><div id="detail" class="detail"></div></div>`;
+}
+function bindArchive() {
+  document.querySelectorAll('.mini').forEach(m => m.addEventListener('click', () => { SEL = Number(m.dataset.id); showDetail(); }));
+  showDetail();
+}
+function vMine() {
+  const arr = D.notices.filter(x => x.owner || x.decision || x.memo).sort(byPri);
+  return `<div class="layout"><div class="card"><h2>관리 중인 공고 <small>담당자·결정·메모가 있는 공고 ${arr.length}건</small></h2>${arr.length ? tableHtml(arr) : '<div class="empty">공고를 누르고 오른쪽 "관리 입력"에서 담당자나 결정을 저장하면 여기에 모입니다.</div>'}</div><div id="detail" class="detail"></div></div>`;
+}
+
+function vApp() {
+  const A = D.app;
+  return `<div class="grid"><div class="card"><h2>공고 알리미 앱</h2>
+   ${A.ready ? `<p>앱 주소: <a href="${esc(A.url)}" target="_blank" rel="noopener">${esc(A.url)}</a></p>
+    ${A.invite ? `<p><b>초대 링크</b>(아이폰·PC용, 보기 전용 앱이 비밀번호 없이 열림) <button class="btn small" id="pinv">초대 링크 복사</button><br>
+     <small class="note">갤럭시는 '공고알리미.apk'를 설치하면 바로 열립니다. 이 링크와 설치 파일은 팀원에게만 보내세요. 보기 전용 앱으로는 수집 요청이나 설정 변경을 할 수 없습니다.</small></p>
+    ${A.admin ? `<p><b>관리자 모니터링 웹</b>: <a href="${esc(A.admin)}" target="_blank" rel="noopener">${esc(A.admin)}</a><br><small class="note">앱 사용자 확인, 지금 수집 요청, 알림 시각 변경. 앱 비밀번호(관리자용)로 열립니다. PC가 꺼져 있어도 휴대폰에서 열 수 있습니다.</small></p>` : ''}` : ''}
+    <p class="note">팀원이 앱을 열고 <b>설정 → 알림 켜기</b>를 누르면 ${D.cloud.on ? 'GitHub 서버가 10~20분 안에 등록하고, 이 목록에는 다음 자료 받기 때 나타납니다.' : '아래 목록에 1분 안에 나타납니다(이 웹사이트가 켜져 있을 때).'}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ptest">🔔 시험 알림 보내기</button><button class="btn light" id="psync">${D.cloud.on ? '서버 자료 지금 받기' : '알림 등록 요청 지금 확인'}</button><button class="btn light" id="ppub">앱 자료 다시 올리기</button></div>`
+    : '<p>아직 알리미 앱이 설정되지 않았습니다. <b>포드림_공고알리미.bat → 설정 마법사</b>에서 "알리미 앱"을 진행하세요.</p>'}
+  </div>
+  <div class="card"><h2>알림 받는 휴대폰 <small>${D.subs.length}대</small></h2>
+   ${D.subs.length ? `<table class="list"><thead><tr><th>이름</th><th>등록</th><th>마지막 성공</th><th></th></tr></thead><tbody>
+    ${D.subs.map((s, i) => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회 ${esc(s.last_error || '')}</small>` : ''}</td><td><small>${esc(String(s.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+     <td><small>${esc(String(s.last_ok_at || '-').slice(0, 16).replace('T', ' '))}</small></td><td><button class="btn light small" data-rm="${i}">빼기</button></td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">아직 없습니다. 휴대폰 알리미 앱에서 "알림 켜기"를 누르세요.</div>'}
+   <div class="note">휴대폰에서 앱을 지우거나 알림을 끄면 다음 알림 때 자동으로 목록에서 빠집니다.</div></div></div>`;
+}
+function bindApp() {
+  const inv = $('#pinv');
+  if (inv) inv.onclick = async () => { try { await navigator.clipboard.writeText(D.app.invite); toast('초대 링크를 복사했습니다. 메신저에 붙여넣어 팀원에게 보내세요'); } catch (e) { prompt('아래 링크를 복사하세요', D.app.invite); } };
+  const b = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', async () => { e.disabled = true; try { const r = await fn(); toast(r.msg); await load(); } finally { e.disabled = false; } }); };
+  b('#ptest', () => post('/api/push-test')); b('#psync', () => post('/api/push-sync')); b('#ppub', () => post('/api/app-publish'));
+  document.querySelectorAll('[data-rm]').forEach(e => e.addEventListener('click', async () => {
+    const s = D.subs[Number(e.dataset.rm)]; if (!confirm(`'${s.name}' 휴대폰을 알림 목록에서 뺄까요?`)) return;
+    const r = await post('/api/push-remove', {endpoint: s.endpoint}); toast(r.msg); await load();
+  }));
+}
+
+const KIND = {apk: '갤럭시 설치 앱', home: '홈 화면 앱', web: '웹 브라우저'};
+const PUSHC = {'받는 중': 'ok', '꺼짐': 'bad'};
+function ago(s) {
+  const t = Date.parse(s); if (isNaN(t)) return '';
+  const m = (Date.now() - t) / 60000;
+  return m < 60 ? Math.max(1, Math.floor(m)) + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전';
+}
+function vUsers() {
+  const U = D.users || [], day = Date.now() - 86400000, week = Date.now() - 7 * 86400000;
+  const n1 = U.filter(u => Date.parse(u.last_seen) >= day).length, n7 = U.filter(u => Date.parse(u.last_seen) >= week).length;
+  const np = U.filter(u => u.push === '받는 중').length;
+  return `<div class="card"><h2>앱 사용자 <small>${U.length}명 · 앱을 열 때 남는 기록</small></h2>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin:0 0 10px"><div><b style="font-size:22px">${n1}</b> 명 <small class="note">최근 24시간 접속</small></div>
+    <div><b style="font-size:22px">${n7}</b> 명 <small class="note">최근 7일 접속</small></div><div><b style="font-size:22px">${np}</b> 명 <small class="note">알림 받는 중</small></div></div>
+   ${U.length ? `<table class="list"><thead><tr><th>이름</th><th>기기</th><th>앱 종류</th><th>알림</th><th>마지막 접속</th><th>처음 사용</th><th>연 횟수</th></tr></thead><tbody>
+    ${U.map(u => `<tr><td><b>${esc(u.name)}</b></td><td><small>${esc(u.model || '-')}</small></td><td><small>${esc(KIND[u.kind] || u.kind || '-')}</small></td>
+     <td class="${PUSHC[u.push] || ''}">${esc(u.push)}</td><td>${esc(String(u.last_seen || '').slice(0, 16).replace('T', ' '))}<br><small class="note">${ago(u.last_seen)}</small></td>
+     <td><small>${esc(String(u.first_seen || '').slice(0, 10))}</small></td><td>${u.opens || 0}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="empty">아직 기록이 없습니다. 팀원이 앱을 열면 나타납니다.</div>'}
+   <div class="note">기록하는 것: 이름(앱에서 입력), 기기 종류, 앱 종류, 알림 켜짐 여부, 접속 시각, 연 횟수. 앱 화면에 이 사실이 안내되어 있습니다.
+    ${D.cloud.on ? '서버가 10분마다 받아 두고, 이 화면은 서버 자료를 받을 때 바뀝니다.' : '이 웹사이트가 켜져 있으면 1분마다 받아 옵니다.'}</div>
+   ${D.app.admin ? `<p style="margin-top:10px">PC가 꺼져 있어도 <a href="${esc(D.app.admin)}" target="_blank" rel="noopener"><b>관리자 모니터링 웹</b></a>에서 같은 화면을 볼 수 있습니다(휴대폰에서도 열림, 앱 비밀번호로 잠김).</p>` : ''}</div>`;
+}
+
+function vStatus() {
+  if (D.empty) return '<div class="card empty">아직 실행 기록이 없습니다.</div>';
+  return `<div class="card"><h2>기관별 수집 결과 <small>${esc(D.generated_at)}</small></h2>
+   <table class="list"><thead><tr><th>출처</th><th>결과</th><th>조회 범위</th><th>수집/저장</th><th>오류</th></tr></thead><tbody>
+   ${D.sources.map(s => `<tr><td>${esc(s.name)}</td><td class="${s.status === 'success' ? 'ok' : (s.status === 'failed' ? 'bad' : '')}">${esc(s.label)}</td><td><small>${esc(s.from)} ~ ${esc(s.to)}</small></td><td>${s.fetched}/${s.kept}</td><td><small>${esc(s.error)}</small></td></tr>`).join('')}
+   </tbody></table><div class="note">${esc(D.det_note)} · 매일 자동 실행: ${D.cloud && D.cloud.on ? 'GitHub 서버 ' + esc(D.cloud.schedule) + ` (<a href="${esc(D.cloud.actions)}" target="_blank" rel="noopener">서버 실행 기록</a>)` : esc(D.schedule.daily || '등록 안 됨') + (D.schedule.next ? ' · 다음 ' + esc(D.schedule.next) : '')}</div></div>
+  ${D.https_evidence ? `<div class="card" style="border-left:4px solid #b42318"><h2>HTTPS 연결 실패 기록</h2>
+   <p style="margin:0;font-size:14px">${esc(D.https_evidence.at.slice(0, 16).replace('T', ' '))} · ${esc(D.https_evidence.where)}에서 실패: <b>${esc(D.https_evidence.failed_sources.join(', '))}</b>
+   ${D.https_evidence.ok_sources.length ? ` · 같은 때 성공: ${esc(D.https_evidence.ok_sources.join(', '))}` : ''}</p>
+   <div class="note">${esc(D.https_evidence.note)}</div></div>` : ''}
+  <div class="card"><h2>최근 실행 기록</h2>${D.runs.map(r => `<details><summary>#${r.id} ${r.scheduled_at ? `예약 ${esc(String(r.scheduled_at).slice(11, 16))} → 실제 시작 ` : ''}${esc(String(r.started_at || '').slice(0, 16).replace('T', ' '))}${r.scheduled_at ? lateText(r) : ''} · ${esc({success: '성공', partial: '부분 성공', failed: '실패', running: '실행 중', interrupted: '중단됨', skipped: '건너뜀'}[r.status] || r.status)} · ${esc({scheduled: '자동(예약)', manual: '직접 실행', 'once-test': '한 번 예약 시험', sample: '샘플'}[r.trigger] || r.trigger)}</summary>
+   <ul class="stages">${r.stages.map(s => `<li><b>${esc(s.stage)}</b> ${esc(s.status)} <small>${esc(s.detail || '')}</small></li>`).join('')}</ul></details>`).join('')}</div>`;
+}
+
+/* ---------- 라우터·불러오기 ---------- */
+function route(keepScroll) {
+  if (!D) return;
+  const h = location.hash || '#/today';
+  const [path, qs] = h.slice(1).split('?');
+  const tab = path.split('/').filter(Boolean)[0] || 'today';
+  const params = new URLSearchParams(qs || '');
+  const y = window.scrollY;
+  let after = null;
+  const V = {today: [vToday, () => { bindTable(() => route(true)); showDetail(); }], all: [() => vAll(params), bindAll], archive: [vArchive, bindArchive],
+             mine: [vMine, () => { bindTable(() => route(true)); showDetail(); }], app: [vApp, bindApp], users: [vUsers, null], status: [vStatus, null]}[tab] || [vToday, null];
+  $('#view').innerHTML = V[0](); after = V[1];
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+  document.querySelectorAll('[data-go]').forEach(e => e.addEventListener('click', () => location.hash = e.dataset.go));
+  if (after) after();
+  if (keepScroll) window.scrollTo(0, y);
+}
+window.addEventListener('hashchange', () => route());
+
+async function load() {
+  const r = await fetch('/api/data', {cache: 'no-store'});
+  D = await r.json();
+  BYID = new Map(D.notices.map(x => [x.id, x]));
+  $('#htitle').textContent = (D.company || '') + ' 공고 알리미';
+  $('#hmeta').textContent = (D.empty ? '아직 수집 기록 없음' : `마지막 수집 ${D.generated_at} · 공고 ${D.notices.length.toLocaleString()}건 · 알림 받는 휴대폰 ${D.subs.length}대`)
+    + (D.cloud && D.cloud.on ? ` · GitHub 서버 사용 중(자료 받은 시각 ${D.cloud.pulled || '-'})` : '');
+  const pb = $('#pdfbtn');
+  if (D.pdf) { pb.style.display = ''; pb.href = '/files/report?date=' + D.date; } else pb.style.display = 'none';
+  route(true);
+}
+
+function lateText(r) {
+  const m = Math.round((new Date(r.started_at) - new Date(r.scheduled_at)) / 60000);
+  return m > 1 ? ` <small class="bad">(${m}분 늦음)</small>` : '';
+}
+/* ---------- 지금 수집 ---------- */
+let polling = null;
+async function pollRun() {
+  const s = await (await fetch('/api/run-status', {cache: 'no-store'})).json();
+  const btn = $('#runbtn');
+  if (s.cloud && s.requested) {
+    btn.disabled = true; btn.textContent = '⏳ 서버에 수집 요청함';
+    if (!polling) polling = setInterval(pollRun, 30000);
+    await load();
+    return;
+  }
+  if (s.running) {
+    btn.disabled = true; btn.textContent = '⏳ 수집 중: ' + (s.last && s.last.current_stage || '시작');
+    if (!polling) polling = setInterval(pollRun, 3000);
+  } else {
+    btn.disabled = false; btn.textContent = '▶ 지금 수집';
+    if (polling) { clearInterval(polling); polling = null; toast('수집이 끝났습니다'); await load(); }
+  }
+}
+$('#runbtn').addEventListener('click', async () => {
+  if (!confirm(D.cloud && D.cloud.on ? 'GitHub 서버에 지금 수집을 요청할까요? 보통 10~20분 안에 시작합니다.' : '지금 수집을 시작할까요? 공고가 많으면 5~20분 걸립니다.')) return;
+  const r = await post('/api/run'); toast(r.msg); setTimeout(pollRun, 1500);
+});
+
+load().then(pollRun).catch(e => { $('#view').innerHTML = '<div class="card empty">자료를 불러오지 못했습니다. 웹사이트 창(검은 창)이 켜져 있는지 확인하세요.</div>'; });
+</script>
+</body>
+</html>

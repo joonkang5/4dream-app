@@ -1,0 +1,59 @@
+{
+  "_설명": "테스트용 샘플 데이터입니다. 실제 공고가 아닙니다. '@+2d 10:00'은 실행 시각 기준 2일 뒤 10:00(한국시간)을 뜻합니다.",
+  "sources": {
+    "sample_procure": {
+      "name": "샘플 조달 공고(테스트)",
+      "org": "샘플조달시스템",
+      "pages": [
+        [
+          {"publisher": "샘플환경공단", "stage": "입찰공고", "title": "[샘플] 전기차 전주기 통합환경정보 시스템 구축(2차)",
+           "notice_no": "SAMPLE-BK-0001", "notice_ord": "000", "org": "샘플환경공단", "posted_at": "@-1d 09:00",
+           "deadline_at": "@+2d 10:00", "budget_total": "1,200,000,000원", "est_price": "1,090,909,090원",
+           "vat_included": "추정가격: VAT 별도", "eligibility": {"업종": "소프트웨어사업자(컴퓨터관련서비스사업)", "공동수급": "공동이행 허용"},
+           "tasks": "전기차 전주기 환경정보 수집·연계, 통합 DB 및 대시보드 구축", "notice_kind": "등록공고",
+           "url": "https://example.invalid/sample/SAMPLE-BK-0001", "related_keys": {"bfSpecRgstNo": "SAMPLE-BD-0001"}},
+          {"publisher": "샘플시청", "stage": "입찰공고", "title": "[샘플] 드론 기반 산림 재난 모니터링 시스템 구축",
+           "notice_no": "SAMPLE-BK-0002", "notice_ord": "000", "org": "샘플시청", "posted_at": "@-2d 14:00",
+           "deadline_at": "@+9d 17:00", "budget_total": "450,000,000원", "eligibility": {"지역": "샘플도 소재 업체", "실적": "실적경쟁"},
+           "tasks": "드론 자동비행, 라이다 데이터 수집, 산불 감시 영상관제", "notice_kind": "등록공고",
+           "url": "https://example.invalid/sample/SAMPLE-BK-0002"}
+        ],
+        [
+          {"publisher": "샘플정보원", "stage": "사전규격", "title": "[샘플] 전기차 전주기 통합환경정보 시스템 구축(2차) 사전규격",
+           "notice_no": "SAMPLE-BD-0001", "org": "샘플환경공단", "posted_at": "@-3d 10:00",
+           "opinion_deadline_at": "@+1d 18:00", "budget_total": "1,200,000,000원", "tasks": "통합환경정보 시스템 구축",
+           "url": "https://example.invalid/sample/SAMPLE-BD-0001", "related_keys": {"bidNtceNoList": ["SAMPLE-BK-0001"]}},
+          {"publisher": "샘플에너지청", "stage": "발주계획", "title": "[샘플] 지역 VPP·ESS 연계 분산에너지 관제 플랫폼 구축",
+           "notice_no": "SAMPLE-DD-0001", "org": "샘플에너지청", "posted_at": "@-1d 11:00", "planned_period": "2027년 03월",
+           "budget_total": "800,000,000원", "tasks": "가상발전소(VPP) 관제, ESS 연계"},
+          {"publisher": "샘플구청", "stage": "입찰공고", "title": "[샘플] 청사 화장실 보수공사", "notice_no": "SAMPLE-BK-0099",
+           "notice_ord": "000", "org": "샘플구청", "posted_at": "@-1d 10:00", "deadline_at": "@+5d 10:00"}
+        ]
+      ]
+    },
+    "sample_board": {
+      "name": "샘플 지원사업 게시판(테스트)",
+      "org": "샘플진흥원",
+      "pages": [
+        [
+          {"publisher": "샘플진흥원", "stage": "정부지원사업", "title": "[샘플] 사용후 배터리 데이터 취득 실증 지원사업 공고",
+           "org": "샘플진흥원", "posted_at": "@-1d 00:00", "deadline_at": "@+14d 18:00", "apply_period": "@-1d 09:00 ~ @+14d 18:00",
+           "eligibility": {"기업규모": "중소기업", "자부담": "총사업비의 20% 이상"},
+           "tasks": "사용후 배터리 데이터 취득, 운송·보관 실증", "url": "https://example.invalid/sample/board/101"},
+          {"publisher": "샘플시청", "stage": "입찰공고", "title": "[샘플] 드론 기반 산림 재난 모니터링 시스템 구축 2단계",
+           "org": "샘플시청", "posted_at": "@-2d 00:00", "deadline_at": "@+20d 17:00",
+           "tasks": "2단계 확산", "url": "https://example.invalid/sample/board/102"},
+          {"publisher": "샘플시청", "stage": "입찰공고", "title": "[샘플] 드론 기반 산림 재난 모니터링 시스템 구축",
+           "org": "샘플시청", "posted_at": "@-2d 00:00", "deadline_at": "@+9d 17:00",
+           "tasks": "재게시", "url": "https://example.invalid/sample/board/103"}
+        ]
+      ]
+    },
+    "sample_down": {
+      "name": "샘플 장애 기관(테스트)",
+      "org": "샘플장애기관",
+      "mode": "fail",
+      "error": "샘플: 서버 연결 실패(테스트용 오류)"
+    }
+  }
+}

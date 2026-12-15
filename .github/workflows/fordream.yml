@@ -1,0 +1,50 @@
+# 포드림 공고 알리미 - GitHub 무료 서버 자동 실행 (PC 프로그램이 자동으로 만든 파일)
+# 10분마다 깨어나 휴대폰 요청을 처리하고, 매일 정해진 시각(기본 07:00 KST)이 지나면 그날 수집·알림을 합니다.
+name: fordream
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: fordream
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: engine
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: engine/requirements.txt
+      - uses: actions/cache@v4
+        id: font
+        with:
+          path: ~/fdm-font
+          key: nanum-font-v1
+      - name: Korean font for PDF
+        if: steps.font.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q > /dev/null && sudo apt-get install -y -q fonts-nanum > /dev/null
+          mkdir -p ~/fdm-font && cp /usr/share/fonts/truetype/nanum/NanumGothic*.ttf ~/fdm-font/
+      - run: pip install -q -r engine/requirements.txt
+      - name: Fordream job
+        working-directory: engine
+        env:
+          FORDREAM_IN_CLOUD: "1"
+          PYTHONUTF8: "1"
+          FORDREAM_REPO: ${{ github.repository }}
+          FORDREAM_GITHUB_TOKEN: ${{ github.token }}
+          DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+          FORDREAM_APP_PASSWORD: ${{ secrets.FORDREAM_APP_PASSWORD }}
+          FORDREAM_VIEWER_KEY: ${{ secrets.FORDREAM_VIEWER_KEY }}
+          FORDREAM_STATE_KEY: ${{ secrets.FORDREAM_STATE_KEY }}
+          FORDREAM_VAPID_PEM: ${{ secrets.FORDREAM_VAPID_PEM }}
+        run: python -m fordream_monitor cloud-job
