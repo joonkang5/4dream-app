@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3b5b">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="공고알리미">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>공고 알리미</title>
+<style>
+:root{--navy:#1f3b5b;--navy2:#2c5282;--bg:#f2f4f7;--card:#fff;--ink:#1d2430;--sub:#5b6573;--line:#e3e6ea;
+ --p1:#c62828;--p2:#ef6c00;--p3:#546e7a;--ok:#1b5e20;--warn:#e65100;--bad:#b71c1c;--star:#f5b301}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;
+ background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button{font:inherit;color:inherit}
+a{color:var(--navy2)}
+.hide{display:none!important}
+
+/* 잠금 화면 */
+#lock{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;
+ background:linear-gradient(160deg,#1f3b5b,#2c5282)}
+#lock .box{background:#fff;border-radius:16px;padding:24px 20px;max-width:380px;margin:0 auto;width:100%}
+#lock h1{margin:0 0 4px;font-size:21px} #lock p{margin:0 0 16px;color:var(--sub);font-size:14px}
+#lock input[type=password]{width:100%;font-size:17px;padding:12px;border:1px solid #c9d0d8;border-radius:10px}
+#lock label{display:flex;gap:8px;align-items:center;margin:12px 0 16px;font-size:14px;color:var(--sub)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:12px 16px;
+ background:var(--navy);color:#fff;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.wide{width:100%} .btn.light{background:#e8edf3;color:var(--navy)} .btn.small{padding:8px 12px;font-size:14px}
+.msg{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+
+/* 앱 틀 */
+header.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+header.top h1{margin:0;font-size:18px} header.top .meta{font-size:12.5px;opacity:.85;margin-top:2px}
+main{padding:12px 12px calc(env(safe-area-inset-bottom) + 84px)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);
+ padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;text-align:center;padding:8px 0 9px;font-size:12px;color:var(--sub);text-decoration:none}
+nav.tabs a .ic{display:block;font-size:20px;line-height:24px}
+nav.tabs a.on{color:var(--navy);font-weight:700}
+.banner{background:#ffe0e0;color:#900;font-weight:600;padding:8px 12px;border-radius:10px;margin-bottom:10px;font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000f}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+.card h2 small{font-weight:400;color:var(--sub);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f4f7fb;border-radius:12px;padding:10px;text-align:center;text-decoration:none;color:inherit}
+.stat b{display:block;font-size:24px;color:var(--navy)} .stat span{font-size:12.5px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin-top:8px}
+ol.exec{margin:0;padding-left:20px} ol.exec li{margin-bottom:6px;font-size:14px}
+
+/* 공고 카드 */
+.item{display:block;background:var(--card);border-radius:12px;padding:12px 12px 10px;margin-bottom:8px;text-decoration:none;color:inherit;
+ box-shadow:0 1px 2px #0000000f;position:relative}
+.item .t{font-weight:600;font-size:15px;margin:2px 26px 4px 0}
+.item .o{font-size:13px;color:var(--sub)}
+.item .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.item .st{position:absolute;top:10px;right:10px;font-size:18px;color:#c9d0d8} .item .st.on{color:var(--star)}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:700;background:#e8edf3;color:var(--navy)}
+.badge.P1{background:var(--p1);color:#fff} .badge.P2{background:var(--p2);color:#fff} .badge.P3{background:var(--p3);color:#fff}
+.badge.보류,.badge.제외{background:#ddd;color:#555}
+.badge.new{background:#e3f2fd;color:#0d47a1} .badge.chg{background:#fff3e0;color:#e65100} .badge.watch{background:#e8f5e9;color:#1b5e20}
+.item.read{opacity:.62} .item .chk{position:absolute;bottom:10px;right:12px;font-size:12px;color:var(--ok);font-weight:700}
+.day{background:var(--card);border-radius:12px;margin-bottom:8px;padding:10px 12px}
+.day summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none} .day summary small{font-weight:400;color:var(--sub)}
+.day .item{box-shadow:none;border:1px solid var(--line)}
+.field{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin:6px 0 10px}
+.badge.dd{background:#fdecea;color:var(--bad)} .badge.dd.soon{background:var(--bad);color:#fff} .badge.closed{background:#eee;color:#777}
+.empty{color:var(--sub);text-align:center;padding:18px 0;font-size:14px}
+
+/* 필터 */
+.search{width:100%;font-size:16px;padding:11px 12px;border:1px solid #c9d0d8;border-radius:10px;background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none} .chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid #c9d0d8;background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.selrow{display:flex;gap:6px;margin:4px 0 8px} .selrow select{flex:1;min-width:0;font-size:14px;padding:8px;border:1px solid #c9d0d8;border-radius:10px;background:#fff}
+.count{font-size:13px;color:var(--sub);margin:4px 2px 8px}
+
+/* 상세 */
+.dt h2{font-size:18px;line-height:1.35;margin:4px 0 8px}
+.kv{display:grid;grid-template-columns:86px 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--sub)} .kv dd{margin:0;word-break:break-word}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+textarea.memo{width:100%;min-height:90px;font-size:15px;padding:10px;border:1px solid #c9d0d8;border-radius:10px}
+.back{display:inline-block;margin:0 0 8px;font-size:14px;text-decoration:none;color:var(--navy2)}
+.chg li{font-size:13.5px}
+table.src{width:100%;border-collapse:collapse;font-size:13.5px} table.src td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+.s-success{color:var(--ok)} .s-partial{color:var(--warn)} .s-failed,.s-key_missing{color:var(--bad)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222c;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:9}
+</style>
+</head>
+<body>
+
+<section id="lock" class="hide">
+ <div class="box">
+  <h1>공고 알리미</h1>
+  <p>갤럭시는 <b>공고 알리미 설치 앱</b>, 아이폰은 받은 <b>초대 링크</b>로 열면 바로 열립니다.<br><small>아이폰 홈 화면 앱에서 처음 열 때만 초대 링크를 길게 눌러 복사한 뒤 아래 칸에 붙여넣으세요.</small></p>
+  <form id="lockform" autocomplete="off">
+   <input id="pw" type="password" placeholder="초대 링크 붙여넣기" autocomplete="off" required>
+   <input id="remember" type="hidden" value="1">
+   <button class="btn wide" type="submit" id="unlockbtn">열기</button>
+   <div class="msg" id="lockmsg"></div>
+  </form>
+ </div>
+</section>
+
+<div id="app" class="hide">
+ <header class="top"><h1 id="htitle">공고 알리미</h1><div class="meta" id="hmeta"></div></header>
+ <main id="view"></main>
+ <nav class="tabs">
+  <a href="#/today" data-tab="today"><span class="ic">☀️</span>오늘</a>
+  <a href="#/all" data-tab="all"><span class="ic">📋</span>전체 공고</a>
+  <a href="#/box" data-tab="box"><span class="ic">🗂️</span>보관함</a>
+  <a href="#/star" data-tab="star"><span class="ic">⭐</span>관심</a>
+  <a href="#/more" data-tab="more"><span class="ic">⚙️</span>설정</a>
+ </nav>
+</div>
+
+<script>
+'use strict';
+const PW_KEY = 'fdm.pw', STAR_KEY = 'fdm.star', MEMO_KEY = 'fdm.memo', CACHE_KEY = 'fdm.cache', READ_KEY = 'fdm.read', PUSH_KEY = 'fdm.push';
+let DATA = null, BYID = new Map();
+const S = {q: '', chip: 'open', stage: '', field: '', sort: 'pri'};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let STARS = new Set(load(STAR_KEY, [])), MEMOS = load(MEMO_KEY, {}), READ = new Set(load(READ_KEY, []));
+const markRead = ids => { ids.forEach(i => READ.add(i)); save(READ_KEY, [...READ].slice(-20000)); };
+
+function toast(t) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1800);
+}
+
+/* ---------- 복호화 (PC 프로그램 mobile.py와 같은 방식: PBKDF2-SHA512 → AES-256-GCM) ---------- */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(env, pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(env.salt), iterations: env.iter, hash: 'SHA-512'},
+    base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(env.iv)}, key, b64(env.ct));
+  if (env.z === 'gzip') {
+    if (!window.DecompressionStream) throw new Error('UNSUPPORTED');
+    const text = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return JSON.parse(text);
+  }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+async function fetchEnvelope() {
+  try {
+    const r = await fetch('data.enc.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const env = await r.json();
+    localStorage.setItem(CACHE_KEY, JSON.stringify(env));   // 암호화된 상태 그대로 보관(오프라인용)
+    return {env, offline: false};
+  } catch (e) {
+    const env = load(CACHE_KEY, null);
+    if (env) return {env, offline: true};
+    throw e;
+  }
+}
+
+async function openApp(pw, remember) {
+  const {env, offline} = await fetchEnvelope();
+  const data = await decrypt(env, pw);           // 비밀번호가 틀리면 여기서 오류
+  if (remember) localStorage.setItem(PW_KEY, pw); else localStorage.removeItem(PW_KEY);
+  sessionStorage.setItem(PW_KEY, pw);
+  DATA = data; DATA.offline = offline;
+  BYID = new Map(DATA.notices.map(x => [x.id, x]));
+  $('#lock').classList.add('hide'); $('#app').classList.remove('hide');
+  $('#htitle').textContent = (DATA.company || '') + ' 공고 알리미';
+  $('#hmeta').textContent = '마지막 수집 ' + DATA.generated_at + (offline ? ' · 오프라인(저장된 자료)' : '');
+  route();
+}
+
+// 초대 링크: https://…/4dream-app/#k=<앱 비밀번호>. '#' 뒤는 서버로 전송되지 않고 이 휴대폰 안에서만 쓰인다.
+function keyFromText(t) {
+  t = String(t || '').trim();
+  const i = t.indexOf('#k=');
+  if (i < 0) return t;
+  try { return decodeURIComponent(t.slice(i + 3).split('&')[0]); } catch { return t.slice(i + 3); }
+}
+function showLock(msg) {
+  $('#app').classList.add('hide'); $('#lock').classList.remove('hide');
+  $('#lockmsg').textContent = msg || '';
+}
+
+$('#lockform').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = $('#unlockbtn'); btn.disabled = true; btn.textContent = '여는 중...';
+  try { await openApp(keyFromText($('#pw').value), true); $('#pw').value = ''; }
+  catch (e) { $('#lockmsg').textContent = (e && e.name === 'OperationError') ? '초대 링크가 맞지 않습니다. 최신 초대 링크를 받아 주세요.'
+      : (e && e.message === 'UNSUPPORTED') ? '휴대폰 소프트웨어가 오래되었습니다. iOS 16.4 이상 또는 최신 Chrome으로 업데이트하세요.'
+      : '자료를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'; }
+  btn.disabled = false; btn.textContent = '열기';
+});
+
+/* ---------- 공고 계산 ---------- */
+function daysLeft(x) {
+  const s = x.deadline_at || x.opinion_deadline_at;
+  if (!s) return null;
+  const t = Date.parse(s); if (isNaN(t)) return null;
+  return (t - Date.now()) / 86400000;
+}
+function liveStatus(x) {
+  if (x.status === '취소' || x.status === '계획') return x.status;
+  const d = daysLeft(x);
+  return d !== null && d < 0 ? '마감' : x.status;
+}
+const isOpen = x => ['진행', '계획'].includes(liveStatus(x));
+const PRI = {P1: 0, P2: 1, P3: 2, '보류': 3, '제외': 4};
+function ddBadge(x) {
+  const st = liveStatus(x);
+  if (st === '마감' || st === '취소') return `<span class="badge closed">${esc(st)}</span>`;
+  if (x.stage === '발주계획') return `<span class="badge">발주예정 ${esc(x.planned_period || '')}</span>`;
+  const d = daysLeft(x); if (d === null) return '';
+  const n = Math.floor(d);
+  return `<span class="badge dd ${d <= 3 ? 'soon' : ''}">${n <= 0 ? '오늘 마감' : 'D-' + n}</span>`;
+}
+function itemHtml(x) {
+  const st = STARS.has(x.id);
+  return `<a class="item ${READ.has(x.id) ? 'read' : ''}" href="#/n/${x.id}">${READ.has(x.id) ? '<span class="chk">✓ 확인</span>' : ''}
+   <span class="st ${st ? 'on' : ''}">${st ? '★' : '☆'}</span>
+   <div class="row" style="margin:0">${x.priority ? `<span class="badge ${esc(x.priority)}">${esc(x.priority)}</span>` : ''}
+    ${x.is_new ? '<span class="badge new">새 공고</span>' : ''}${x.changes && x.changes.length ? '<span class="badge chg">변경</span>' : ''}
+    ${x.is_watch ? '<span class="badge watch">관심사업</span>' : ''}<span class="badge">${esc(x.stage)}</span></div>
+   <div class="t">${esc(x.title)}</div>
+   <div class="o">${esc(x.org)} · ${esc(x.deadline)}</div>
+   <div class="row">${ddBadge(x)}${(x.fields || []).slice(0, 3).map(f => `<span class="badge" style="background:#f1f1f1;color:#444;font-weight:500">${esc(f)}</span>`).join('')}</div>
+  </a>`;
+}
+const list = (arr, empty) => arr.length ? arr.map(itemHtml).join('') : `<div class="empty">${empty}</div>`;
+const byPri = (a, b) => (PRI[a.priority] ?? 9) - (PRI[b.priority] ?? 9) || ((daysLeft(a) ?? 999) - (daysLeft(b) ?? 999));
+
+/* ---------- 화면 ---------- */
+function staleHours() {
+  const t = Date.parse(String(DATA.generated_at || '').replace(' ', 'T') + ':00+09:00');
+  return isNaN(t) ? 0 : (Date.now() - t) / 3600000;
+}
+function staleBanner() {
+  const h = staleHours();
+  if (h < 26) return '';
+  return `<div class="banner">⚠ 자료가 ${h < 48 ? Math.floor(h) + '시간' : Math.floor(h / 24) + '일'}째 갱신되지 않았습니다. ${isCloud() ? 'GitHub 서버 실행이 멈췄을 수 있습니다. 관리자에게 알려 주세요.' : '수집하는 PC가 꺼져 있었거나 예약 실행이 멈췄을 수 있습니다.'}</div>`;
+}
+function alertsCard() {
+  const A = DATA.alerts || [];
+  if (!A.length) return '';
+  return `<div class="card"><details><summary style="font-weight:700;cursor:pointer">🔔 최근 알림 <small style="color:var(--sub)">${A.length}건 · 휴대폰이 꺼져 있던 동안의 알림도 여기서 확인</small></summary>
+   ${A.slice(0, 15).map(a => `<a class="item" href="${esc(a.url.replace('./', ''))}"><div style="font-size:13px;color:var(--sub)">${esc(a.at)}</div><b>${esc(a.title)}</b><div style="font-size:13px;white-space:pre-line">${esc(a.body)}</div></a>`).join('')}</details></div>`;
+}
+function vToday() {
+  const D = DATA, N = D.notices;
+  const top = D.top3.map(i => BYID.get(i)).filter(Boolean);
+  const soon = N.filter(x => isOpen(x) && daysLeft(x) !== null && daysLeft(x) >= 0 && daysLeft(x) <= 3).sort((a, b) => daysLeft(a) - daysLeft(b));
+  const fresh = N.filter(x => x.is_new).sort(byPri);
+  const chg = N.filter(x => x.changes && x.changes.length && !x.is_new);
+  return `${D.sample ? '<div class="banner">⚠ 테스트 샘플 자료입니다. 실제 공고가 아닙니다.</div>' : ''}${staleBanner()}${alertsCard()}
+  <div class="card"><h2>${esc(D.day)} 요약 <small>${D.determinate ? '' : '⚠ 결과 미확정'}</small></h2>
+   <div class="stats">
+    <a class="stat" href="#/all?chip=new"><b>${D.counts.new}</b><span>새 공고</span></a>
+    <a class="stat" href="#/all?chip=chg"><b>${D.counts.changed}</b><span>변경</span></a>
+    <a class="stat" href="#/all?chip=soon"><b>${soon.length}</b><span>3일 내 마감</span></a>
+   </div>
+   <div class="note">${esc(D.det_note)}</div></div>
+  ${nameCard(false)}${pushBanner()}
+  <div class="card"><h2>핵심 요약</h2><ol class="exec">${D.exec.map(l => `<li>${esc(l)}</li>`).join('')}</ol>
+   <div style="margin-top:10px"><button class="btn light small" onclick="shareText(DATA.kakao,'오늘 공고 요약')">💬 요약 공유(메신저·메일)</button></div></div>
+  <div class="card"><h2>우선 검토 <small>${top.length}건</small></h2>${list(top, '우선 검토 대상이 없습니다.')}</div>
+  <div class="card"><h2>마감 임박(3일 이내) <small>${soon.length}건</small></h2>${list(soon, '3일 안에 마감되는 공고가 없습니다.')}</div>
+  <div class="card"><h2>오늘 새 공고 <small>${fresh.length}건</small></h2>${list(fresh.slice(0, 30), '오늘 새로 올라온 공고가 없습니다.')}
+   ${fresh.length > 30 ? '<a class="btn light wide" href="#/all?chip=new">전체 보기</a>' : ''}</div>
+  ${chg.length ? `<div class="card"><h2>변경된 공고 <small>${chg.length}건</small></h2>${list(chg, '')}</div>` : ''}`;
+}
+
+function vAll(params) {
+  if (params.get('chip')) S.chip = params.get('chip');
+  const fields = [...new Set(DATA.notices.flatMap(x => x.fields || []))].sort();
+  const stages = ['발주계획', '사전규격', '입찰공고', '정부지원사업', 'R&D공고'];
+  const chips = [['open', '진행 중'], ['new', '새 공고'], ['pri', 'P1·P2'], ['soon', '3일 내 마감'], ['chg', '변경'], ['watch', '관심사업'], ['all', '전체']];
+  return `<input class="search" id="q" type="search" placeholder="사업명·기관·과업 검색" value="${esc(S.q)}">
+  <div class="chips">${chips.map(([k, l]) => `<button class="chip ${S.chip === k ? 'on' : ''}" data-chip="${k}">${l}</button>`).join('')}</div>
+  <div class="selrow">
+   <select id="stage"><option value="">모든 단계</option>${stages.map(s => `<option ${S.stage === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+   <select id="field"><option value="">모든 분야</option>${fields.map(s => `<option ${S.field === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
+   <select id="sort"><option value="pri">우선순위순</option><option value="dl" ${S.sort === 'dl' ? 'selected' : ''}>마감 빠른순</option><option value="new" ${S.sort === 'new' ? 'selected' : ''}>최근 발견순</option></select>
+  </div><div class="count" id="cnt"></div><div id="res"></div>`;
+}
+function renderAll() {
+  const q = S.q.trim().toLowerCase();
+  let arr = DATA.notices.filter(x => {
+    if (q && !(x.title + ' ' + x.org + ' ' + (x.tasks || '') + ' ' + (x.notice_no || '')).toLowerCase().includes(q)) return false;
+    if (S.stage && x.stage !== S.stage) return false;
+    if (S.field && !(x.fields || []).includes(S.field)) return false;
+    const d = daysLeft(x);
+    switch (S.chip) {
+      case 'open': return isOpen(x);
+      case 'new': return x.is_new;
+      case 'pri': return isOpen(x) && ['P1', 'P2'].includes(x.priority);
+      case 'soon': return isOpen(x) && d !== null && d >= 0 && d <= 3;
+      case 'chg': return x.changes && x.changes.length;
+      case 'watch': return x.is_watch;
+    }
+    return true;
+  });
+  if (S.sort === 'dl') arr.sort((a, b) => (daysLeft(a) ?? 1e9) - (daysLeft(b) ?? 1e9));
+  else if (S.sort === 'new') arr.sort((a, b) => String(b.first_seen).localeCompare(String(a.first_seen)));
+  else arr.sort(byPri);
+  $('#cnt').textContent = arr.length + '건' + (arr.length > 200 ? ' (앞 200건 표시 · 검색으로 좁혀 보세요)' : '');
+  $('#res').innerHTML = list(arr.slice(0, 200), '조건에 맞는 공고가 없습니다.');
+}
+function bindAll() {
+  $('#q').addEventListener('input', e => { S.q = e.target.value; renderAll(); });
+  document.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    S.chip = b.dataset.chip; document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); renderAll();
+  }));
+  ['stage', 'field', 'sort'].forEach(id => $('#' + id).addEventListener('change', e => { S[id] = e.target.value; renderAll(); }));
+  renderAll();
+}
+
+function vStar() {
+  const arr = DATA.notices.filter(x => STARS.has(x.id)).sort(byPri);
+  return `<div class="card"><h2>관심 공고 <small>${arr.length}건</small></h2>
+   <div class="note" style="margin:0 0 10px">공고 화면에서 ☆를 누르면 여기에 모입니다. 이 휴대폰에만 저장됩니다.</div>
+   ${list(arr, '아직 관심 표시한 공고가 없습니다.')}</div>`;
+}
+
+function vDetail(id) {
+  const x = BYID.get(id);
+  if (!x) return `<a class="back" href="#/all">‹ 목록</a><div class="card empty">이 공고는 앱 자료에 없습니다(오래되어 정리됨).</div>`;
+  const st = STARS.has(x.id);
+  const elig = Object.entries(x.eligibility || {}).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join('<br>');
+  const acts = (x.actions || []).map(a => `<li>${esc(a.action)} <small>(~${esc(a.due)})</small></li>`).join('');
+  const chg = (x.changes || []).map(c => `<li>[${esc(c.type)}] ${esc(c.field)}: ${esc(c.old || '없음')} → ${esc(c.new || '없음')}</li>`).join('');
+  return `<a class="back" href="#/today" onclick="if(history.length>1){history.back();return false}">‹ 뒤로</a>
+  <div class="card dt">
+   <div class="row" style="display:flex;flex-wrap:wrap;gap:6px">${x.priority ? `<span class="badge ${esc(x.priority)}">${esc(x.priority)}</span>` : ''}
+    ${x.is_new ? '<span class="badge new">새 공고</span>' : ''}${x.is_watch ? '<span class="badge watch">관심사업</span>' : ''}<span class="badge">${esc(x.stage)}</span>${ddBadge(x)}</div>
+   <h2>${esc(x.title)}</h2>
+   <div class="actions">
+    ${x.url ? `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">🔗 원문 보기</a>` : '<span class="btn light">원문 링크 없음</span>'}
+    <button class="btn light" id="starbtn">${st ? '★ 관심 해제' : '☆ 관심 표시'}</button>
+    <button class="btn light" style="grid-column:1/3" id="sharebtn">💬 이 공고 공유(카카오톡 등)</button>
+   </div>
+   <dl class="kv">
+    <dt>기관</dt><dd>${esc(x.org)}</dd>
+    <dt>기한</dt><dd>${esc(x.deadline)}${x.apply_period ? '<br><small>' + esc(x.apply_period) + '</small>' : ''}</dd>
+    <dt>사업비</dt><dd>${esc(x.budget)}${x.budget_note ? '<br><small>' + esc(x.budget_note) + '</small>' : ''}</dd>
+    <dt>분야</dt><dd>${esc((x.fields || []).join(', ') || '-')}</dd>
+    <dt>상태</dt><dd>${esc(liveStatus(x))} ${x.notice_kind ? '· ' + esc(x.notice_kind) : ''}</dd>
+    <dt>공고번호</dt><dd>${esc(x.notice_no || '-')}</dd>
+    <dt>게시 / 발견</dt><dd>${esc(x.posted)} / ${esc(x.first_seen)}</dd>
+    <dt>주요 과업</dt><dd>${esc(x.tasks)}</dd>
+   </dl></div>
+  <div class="card"><h2>판단</h2><dl class="kv">
+    <dt>우선순위</dt><dd>${esc(x.priority || '-')}<br><small>${esc(x.priority_reason)}</small></dd>
+    <dt>기술 적합도</dt><dd>${esc(x.fit || '-')}<br><small>${esc(x.fit_reason)}</small></dd>
+    <dt>참여 자격</dt><dd>${esc(x.elig || '-')}<br><small>${esc(x.elig_reason)}</small></dd>
+    <dt>자격 조건</dt><dd><small>${elig || '확인 필요'}</small></dd>
+    <dt>원문 검증</dt><dd><small>${esc(x.verify || '-')}</small></dd>
+   </dl>
+   ${acts ? `<h2 style="margin-top:12px">다음 할 일</h2><ul style="margin:0;padding-left:20px">${acts}</ul>` : ''}
+   ${chg ? `<h2 style="margin-top:12px">오늘 변경 내용</h2><ul class="chg" style="margin:0;padding-left:20px">${chg}</ul>` : ''}
+  </div>
+`;
+}
+function bindDetail(id) {
+  const x = BYID.get(id); if (!x) return;
+  markRead([id]);   // 공고를 열어 보면 '확인'으로 표시
+  $('#starbtn').addEventListener('click', () => {
+    STARS.has(id) ? STARS.delete(id) : STARS.add(id); save(STAR_KEY, [...STARS]);
+    $('#starbtn').textContent = STARS.has(id) ? '★ 관심 해제' : '☆ 관심 표시';
+    toast(STARS.has(id) ? '관심 공고에 추가했습니다' : '관심 공고에서 뺐습니다');
+  });
+  $('#sharebtn').addEventListener('click', () => shareText(
+    `[공고] ${x.title}\n${x.org} · ${x.deadline}\n사업비: ${x.budget}` + (x.priority ? `\n우선순위: ${x.priority}` : '') + (x.url ? `\n${x.url}` : ''), x.title));
+}
+
+/* ---------- 받은 공고 보관함(날짜별) ---------- */
+function vBox() {
+  const days = new Map();
+  DATA.notices.forEach(x => { const d = String(x.first_seen || '').slice(0, 10); if (!d) return; if (!days.has(d)) days.set(d, []); days.get(d).push(x); });
+  const keys = [...days.keys()].sort().reverse();
+  const unread = a => a.filter(x => !READ.has(x.id)).length;
+  return `<div class="card"><h2>받은 공고 보관함 <small>처음 받은 날짜별 · 최근 ${DATA.keep_days || 90}일</small></h2>
+   <div class="note" style="margin:0">공고를 열어 보면 '✓ 확인'으로 표시됩니다. 확인 표시는 이 휴대폰에만 저장됩니다.</div></div>
+   ${keys.map((k, i) => { const a = days.get(k).sort(byPri), u = unread(a);
+     return `<details class="day" ${i === 0 ? 'open' : ''} data-day="${esc(k)}"><summary>${esc(k)} <small>· ${a.length}건${u ? ` · 안 본 공고 <b style="color:var(--bad)">${u}</b>` : ' · 모두 확인'}</small></summary>
+      <div class="dlist"></div>
+      ${u ? `<button class="btn light small" data-allread="${esc(k)}" style="margin-top:6px">이 날짜 모두 확인으로 표시</button>` : ''}</details>`; }).join('')
+     || '<div class="card empty">아직 받은 공고가 없습니다.</div>'}`;
+}
+function bindBox() {
+  const fill = det => {   // 펼칠 때만 목록을 그린다(공고가 많아도 빠르게)
+    const box = det.querySelector('.dlist'); if (box.dataset.done) return;
+    const k = det.dataset.day;
+    box.innerHTML = list(DATA.notices.filter(x => String(x.first_seen || '').slice(0, 10) === k).sort(byPri).slice(0, 200), '');
+    box.dataset.done = '1';
+  };
+  document.querySelectorAll('details.day').forEach(d => { if (d.open) fill(d); d.addEventListener('toggle', () => d.open && fill(d)); });
+  document.querySelectorAll('[data-allread]').forEach(b => b.addEventListener('click', () => {
+    markRead(DATA.notices.filter(x => String(x.first_seen || '').slice(0, 10) === b.dataset.allread).map(x => x.id));
+    toast('모두 확인으로 표시했습니다'); route();
+  }));
+}
+
+/* ---------- 앱 알림(웹 푸시) ---------- */
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushState = () => load(PUSH_KEY, null);
+function pushBanner() {
+  if (!DATA.push || pushState()) return '';
+  return `<div class="card" style="border-left:4px solid var(--navy)"><h2>🔔 매일 아침 알림 받기</h2>
+   <div class="note" style="margin:0 0 8px">새 공고가 올라오면 이 휴대폰으로 알림을 받습니다.</div>
+   <a class="btn small" href="#/more">알림 켜러 가기</a></div>`;
+}
+function pushCard() {
+  if (!DATA.push) return `<div class="card"><h2>🔔 앱 알림</h2><div style="font-size:14px">PC에서 알리미 앱 알림 설정이 아직 끝나지 않았습니다.</div></div>`;
+  const st = pushState();
+  let body;
+  const wait = isCloud() ? '서버가 10~20분 안에' : 'PC 웹사이트가 켜져 있으면 1~2분 안에';
+  if (st) body = `<p style="margin:0 0 8px;font-size:14px">이 휴대폰(<b>${esc(st.name)}</b>)은 알림을 받도록 등록했습니다.<br><small style="color:var(--sub)">등록 요청: ${esc(st.at)} · ${wait} "알림 등록 완료" 알림이 옵니다. 오지 않으면 '다시 등록'을 누르세요.</small></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn light" onclick="pushOn(true)">다시 등록</button><button class="btn light" onclick="pushOff()">알림 끄기</button></div>
+`;
+  else if (isIOS && !standalone) body = `<p style="margin:0;font-size:14px">아이폰은 <b>홈 화면에 추가한 앱</b>에서만 알림을 켤 수 있습니다. 아래 '홈 화면에 앱 추가'를 먼저 한 뒤, 홈 화면의 아이콘으로 앱을 열어 여기서 알림을 켜 주세요. (iOS 16.4 이상)<br><small>홈 화면 앱을 처음 열면 한 번만 초대 링크를 붙여넣어야 합니다(아이폰은 사파리와 홈 화면 앱의 저장 공간이 따로라서).</small></p>`;
+  else if (!pushSupported()) body = `<p style="margin:0;font-size:14px">이 브라우저는 앱 알림을 지원하지 않습니다. 갤럭시는 Chrome이나 삼성 인터넷, 아이폰은 Safari에서 홈 화면에 추가해 주세요.</p>`;
+  else body = `<button class="btn wide" id="pushbtn" onclick="pushOn()">🔔 알림 켜기</button>`;
+  return `<div class="card"><h2>🔔 앱 알림</h2>${body}</div>`;
+}
+const isCloud = () => !!(DATA.server && DATA.server.cloud);
+function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+const toB64 = u8 => btoa(String.fromCharCode(...new Uint8Array(u8)));
+async function encryptForPC(obj, pw) {   // PC 프로그램(mobile.decrypt_json)이 풀 수 있는 형식
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-512'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt']);
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return {v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA512', iter: 210000, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct)};
+}
+async function sendToPC(obj) {
+  const pw = sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY);
+  const r = await fetch(DATA.push.reg, {method: 'POST', body: JSON.stringify(await encryptForPC(obj, pw))});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+async function pushOn(again) {
+  const btn = $('#pushbtn'); if (btn) { btn.disabled = true; btn.textContent = '켜는 중...'; }
+  try {
+    const name = userName() || '이름 없음';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('알림 권한을 허용해야 합니다. 휴대폰 설정에서 이 앱의 알림을 켜 주세요'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(DATA.push.key)});
+    const j = sub.toJSON();
+    await sendToPC({...whoAmI(), t: 'sub', notif: 'on', sub: {endpoint: j.endpoint, keys: j.keys}, at: new Date().toISOString()});
+    save(PUSH_KEY, {name, endpoint: j.endpoint, at: new Date().toLocaleString('ko-KR')});
+    toast('알림 등록을 요청했습니다'); route();
+  } catch (e) { toast('알림을 켜지 못했습니다: ' + (e && e.message || e)); }
+  finally { if (btn) { btn.disabled = false; btn.textContent = '🔔 알림 켜기'; } }
+}
+async function pushOff() {
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { const j = sub.toJSON(); await sendToPC({t: 'unsub', dev: devId(), sub: {endpoint: j.endpoint, keys: j.keys}}).catch(() => {}); await sub.unsubscribe(); }
+  } catch (e) { /* 이미 꺼져 있음 */ }
+  localStorage.removeItem(PUSH_KEY); toast('이 휴대폰의 알림을 껐습니다'); route();
+}
+
+function vMore() {
+  const D = DATA;
+  return `${staleBanner()}${nameCard(true)}${pushCard()}<div class="card"><h2>기관별 수집 결과 <small>${esc(D.generated_at)}</small></h2>
+   <table class="src">${D.sources.map(s => `<tr><td>${esc(s.name)}</td><td class="s-${esc(s.status)}">${esc(s.label)}${s.status === 'success' || s.status === 'partial' ? ` · ${s.kept ?? 0}건` : ''}
+    ${s.error ? `<br><small style="color:var(--sub)">${esc(s.error)}</small>` : ''}</td></tr>`).join('')}</table>
+   <div class="note">${esc(D.det_note)}</div></div>
+  <div class="card"><h2>앱 사용</h2>
+   <p style="margin:0 0 10px;font-size:14px">자료는 매일 아침 ${esc((D.server || {}).schedule || '07:00')} ${isCloud() ? 'GitHub 서버' : 'PC'}에서 수집이 끝나면 자동으로 바뀝니다. 앱을 다시 열거나 아래 버튼을 누르면 최신 자료를 받습니다.</p>
+   <div style="display:grid;gap:8px">
+    <button class="btn" onclick="reload()">🔄 최신 자료 다시 받기</button>
+   </div></div>
+  <div class="card"><h2>사용 기록 안내</h2><div class="note" style="margin:0">${PRIVACY}</div></div>
+  <div class="card"><h2>홈 화면에 앱 추가</h2><div style="font-size:14px">
+   <b>갤럭시</b>: 관리자에게 받은 <b>공고알리미.apk</b>를 설치하면 가장 편합니다.<br>
+   <b>아이폰</b>: Safari에서 이 페이지를 열고 아래쪽 공유 버튼(□↑) → <b>홈 화면에 추가</b><br>
+   <b>갤럭시</b>: Chrome 또는 삼성 인터넷에서 오른쪽 위 메뉴(⋮ 또는 ≡) → <b>홈 화면에 추가</b> 또는 <b>앱 설치</b></div></div>
+`;
+}
+
+async function shareText(text, title) {
+  try {
+    if (navigator.share) { await navigator.share({title, text}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text); toast('복사했습니다. 카카오톡에 붙여넣으세요'); }
+  catch { prompt('아래 내용을 복사하세요', text); }
+}
+async function reload() {
+  const pw = sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY);
+  try { await openApp(pw, !!localStorage.getItem(PW_KEY)); toast('최신 자료를 받았습니다'); reportSeen(); }
+  catch { toast('자료를 받지 못했습니다'); }
+}
+
+/* ---------- 사용 기록(관리자 모니터링) ---------- */
+// 앱을 열 때 이름·기기 종류·앱 종류·알림 상태·접속 시각만 관리자에게 보낸다(암호화해서). 공고를 무엇을 봤는지는 보내지 않는다.
+const NAME_KEY = 'fdm.name', DEV_KEY = 'fdm.dev', SEEN_KEY = 'fdm.seen', KIND_KEY = 'fdm.kind', APP_VER = 'v8';
+const PRIVACY = '이 앱을 열면 <b>이름, 기기 종류, 앱 종류, 알림 켜짐 여부, 접속 시각</b>이 관리자에게 전달됩니다(앱 사용 현황 확인용). 어떤 공고를 봤는지, 관심·확인 표시는 전달되지 않고 이 휴대폰에만 저장됩니다.';
+const userName = () => localStorage.getItem(NAME_KEY) || '';
+function devId() {
+  let d = localStorage.getItem(DEV_KEY);
+  if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(DEV_KEY, d); }
+  return d;
+}
+function appKind() {
+  let k = localStorage.getItem(KIND_KEY);
+  if (new URLSearchParams(location.search).get('src') === 'apk' || document.referrer.startsWith('android-app://')) { k = 'apk'; localStorage.setItem(KIND_KEY, k); }
+  return k || (standalone ? 'home' : 'web');
+}
+function deviceModel() {
+  const ua = navigator.userAgent;
+  let m = ua.match(/Android ([\d.]+);\s*([^;)]+?)(?: Build|\))/);
+  if (m) return ('Android ' + m[1] + (m[2] && m[2] !== 'K' ? ' · ' + m[2] : '')).slice(0, 60);
+  if (/iPhone/.test(ua)) { m = ua.match(/OS ([\d_]+)/); return 'iPhone' + (m ? ' iOS ' + m[1].replace(/_/g, '.') : ''); }
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Windows/.test(ua)) return 'Windows PC'; if (/Mac OS X/.test(ua)) return 'Mac';
+  return '기타';
+}
+function notifState() {
+  if (pushState()) return 'on';
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission === 'denied' ? 'denied' : 'off';
+}
+const whoAmI = () => ({dev: devId(), name: userName() || '이름 없음', kind: appKind(), model: deviceModel(), notif: notifState(), ver: APP_VER});
+async function reportSeen(force) {
+  // 같은 휴대폰에서는 3시간에 한 번만 보낸다(그 사이 연 횟수는 모아서)
+  if (!DATA || !DATA.push) return;
+  const st = load(SEEN_KEY, {at: 0, n: 0}); st.n = (st.n || 0) + 1;
+  if (!force && Date.now() - (st.at || 0) < 3 * 3600000) { save(SEEN_KEY, st); return; }
+  try { await sendToPC({...whoAmI(), t: 'seen', opens: st.n, ts: new Date().toISOString()}); save(SEEN_KEY, {at: Date.now(), n: 0}); }
+  catch (e) { save(SEEN_KEY, st); }
+}
+function nameCard(always) {
+  const n = userName();
+  if (n && !always) return '';
+  return `<div class="card" style="${n ? '' : 'border-left:4px solid var(--navy)'}"><h2>👤 내 이름 <small>관리자 화면에 표시</small></h2>
+   <input class="field" id="uname" maxlength="30" placeholder="예: 홍길동" value="${esc(n)}">
+   <button class="btn small" onclick="saveName()">${n ? '이름 바꾸기' : '저장'}</button>
+   ${n ? '' : `<div class="note">${PRIVACY}</div>`}</div>`;
+}
+function saveName() {
+  const v = (($('#uname') || {}).value || '').trim().slice(0, 30);
+  if (!v) { toast('이름을 입력해 주세요'); return; }
+  localStorage.setItem(NAME_KEY, v); toast('저장했습니다'); reportSeen(true); route();
+}
+
+/* ---------- 라우터 ---------- */
+function route() {
+  if (!DATA) return;
+  const h = location.hash || '#/today';
+  const [path, qs] = h.slice(1).split('?');
+  const params = new URLSearchParams(qs || '');
+  const parts = path.split('/').filter(Boolean);
+  let tab = parts[0] || 'today', html = '', after = null;
+  if (tab === 'n') { const id = Number(parts[1]); html = vDetail(id); after = () => bindDetail(id); tab = ''; }
+  else if (tab === 'all') { html = vAll(params); after = bindAll; }
+  else if (tab === 'star') html = vStar();
+  else if (tab === 'more') html = vMore();
+  else if (tab === 'box') { html = vBox(); after = bindBox; }
+  else { tab = 'today'; html = vToday(); }
+  $('#view').innerHTML = html;
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab));
+  if (after) after();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+document.addEventListener('visibilitychange', () => {
+  // 앱을 다시 열었을 때 30분 이상 지났으면 새 자료 확인
+  if (document.visibilityState === 'visible' && DATA && Date.now() - (window._lastLoad || 0) > 30 * 60000) { window._lastLoad = Date.now(); reload(); }
+});
+
+(async function start() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // 앱이 열려 있을 때 알림을 누르면 서비스워커가 알려 준 공고로 이동
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go) location.hash = e.data.go; });
+  }
+  if (!window.crypto || !crypto.subtle) { showLock('이 브라우저는 지원되지 않습니다. 최신 Safari나 Chrome으로 여세요.'); return; }
+  let pw = sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY), remember = !!localStorage.getItem(PW_KEY);
+  if (location.hash.startsWith('#k=')) {
+    // 초대 링크로 열림 → 비밀번호 입력 없이 열고 이 휴대폰에 기억. 주소창에서는 바로 지운다.
+    pw = keyFromText(location.hash); remember = true;
+    history.replaceState(null, '', location.pathname + location.search + '#/today');
+  }
+  if (!pw) { showLock(); return; }
+  try { window._lastLoad = Date.now(); appKind(); await openApp(pw, remember); reportSeen(); }
+  catch (e) {
+    if (e && e.name === 'OperationError') { localStorage.removeItem(PW_KEY); showLock('앱 열쇠가 바뀌었습니다. 새 설치 파일이나 새 초대 링크를 받아 주세요.'); }
+    else showLock('자료를 불러오지 못했습니다. 인터넷 연결을 확인하세요.');
+  }
+})();
+</script>
+</body>
+</html>
