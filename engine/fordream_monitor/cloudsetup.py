@@ -57,10 +57,14 @@ def setup_cloud(cfg, session=None) -> int:
         print(f"이미 GitHub 서버를 쓰고 있습니다(저장소 {repo}).")
         print("  1. 프로그램·비밀값을 다시 올리기(새 버전으로 바꿨거나 인증키·비밀번호를 바꿨을 때)")
         print("  2. 서버 사용 멈추고 다시 이 PC에서 수집하기")
+        print("  3. PC가 수집하고 서버는 알림·앱만 맡기(국내 공공 API가 해외 서버 접속을 막을 때)"
+              + ("  ← 지금 사용 중" if cfg.get("pc_collect") else ""))
         print("  0. 뒤로")
         ch = input("번호: ").strip()
         if ch == "2":
             return cloud_off(cfg)
+        if ch == "3":
+            return hybrid_setup(cfg)
         if ch != "1":
             return 0
     print("서버는 GitHub Actions(공개 저장소 무료)를 씁니다. 공고 자료와 수집 기록은 모두 암호화되어 올라갑니다.")
@@ -149,6 +153,29 @@ def setup_cloud(cfg, session=None) -> int:
     return 0
 
 
+def hybrid_setup(cfg) -> int:
+    from .cloud import CloudError, hybrid_on, pc_collect
+
+    print("\n'PC 수집 + 서버 알림'으로 바꿉니다.")
+    print("  · 매일 정한 시각에 이 PC가 공고를 수집해서 서버에 올리고 휴대폰에 알림을 보냅니다.")
+    print("  · PC가 꺼져 있었으면 켜고 로그인한 뒤 바로 놓친 수집을 합니다.")
+    print("  · PC가 꺼져 있어도 앱 보기, 알림 등록, 관리자 화면은 서버가 계속 맡습니다.\n")
+    try:
+        hybrid_on(cfg)
+    except CloudError as e:
+        print(f"[오류] {e}")
+        return 1
+    print("\n설정을 마쳤습니다.")
+    if input("지금 한 번 수집해서 서버에 올려 볼까요? (Y/n): ").strip().lower() in ("", "y", "yes", "ㅛ"):
+        print("수집 중입니다. 10~25분쯤 걸려요. 창을 닫지 마세요...")
+        try:
+            pc_collect(cfg, trigger="manual")
+        except CloudError as e:
+            print(f"[오류] {e}")
+            return 1
+    return 0
+
+
 def cloud_off(cfg) -> int:
     print("\nGitHub 서버 사용을 멈추고 이 PC가 다시 수집하게 합니다.")
     if input("계속할까요? (y/N): ").strip().lower() not in ("y", "yes", "ㅛ"):
@@ -160,7 +187,7 @@ def cloud_off(cfg) -> int:
         print("서버의 최신 기록을 받았습니다.")
     except CloudError as e:
         print(f"[주의] 서버 기록을 받지 못했습니다: {e}")
-    _update_config(cfg, cloud_mode=False)
+    _update_config(cfg, cloud_mode=False, pc_collect=False)
     from .cli import main
 
     main(["schedule-daily"])

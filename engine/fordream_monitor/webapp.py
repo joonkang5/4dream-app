@@ -241,9 +241,11 @@ def handle_post(cfg, path: str, body: dict) -> dict:
     from .cloud import CloudError, cloud_client
 
     if cloud_client(cfg) and path in ("/api/run", "/api/push-test", "/api/push-sync", "/api/app-publish"):
-        from .cloud import pull_state, request_run, send_cmd
+        from .cloud import hybrid, pull_state, request_run, send_cmd
 
         try:
+            if path == "/api/run" and hybrid(cfg):
+                return {"ok": True, "msg": start_run(cfg) + " 이 PC에서 수집한 뒤 서버에 올리고 알림을 보냅니다."}
             if path == "/api/run":
                 return {"ok": True, "msg": request_run(cfg)}
             if path == "/api/push-test":
@@ -375,6 +377,13 @@ def _poll_registrations(cfg, stop: threading.Event):
                     if pull_state(c):
                         with _cache_lock:
                             _cache.update(key=None)
+                        from .cloud import hybrid, pc_run_wanted, sync_schedule
+
+                        if hybrid(c):
+                            c = load_config(cfg.root)
+                            sync_schedule(c, progress=log.info)
+                            if pc_run_wanted(c) and not first:
+                                start_run(c)   # 관리자 화면·휴대폰의 '지금 수집' 요청
             elif push_ready(c) and not first:
                 _pc_mailbox(c)
         except Exception as e:  # noqa: BLE001

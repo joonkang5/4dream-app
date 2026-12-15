@@ -94,9 +94,11 @@ def main(argv=None) -> int:
     from .cloud import cloud_client
 
     if cloud_client(cfg) and a.cmd in ("run", "app-publish", "push-test", "push-sync"):
-        from .cloud import CloudError, pull_state, request_run, send_cmd
+        from .cloud import CloudError, hybrid, pc_collect, pull_state, request_run, send_cmd
 
         try:
+            if a.cmd == "run" and hybrid(cfg):
+                return pc_collect(cfg, trigger=a.trigger)
             if a.cmd == "run":
                 print(request_run(cfg))
             elif a.cmd == "app-publish":

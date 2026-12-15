@@ -145,7 +145,7 @@ def server_info(cfg) -> dict:
     except Exception:  # noqa: BLE001
         pass
     return {"cloud": in_cloud() or bool(cfg.get("cloud_mode")), "schedule": cfg.get("schedule_time_kst") or "07:00",
-            "last_auto": last_auto,
+            "last_auto": last_auto, "pc_collect": bool(cfg.get("pc_collect")),
             "push_when_empty": bool(cfg.get("push_when_empty")),
             "choices": ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"]}
 

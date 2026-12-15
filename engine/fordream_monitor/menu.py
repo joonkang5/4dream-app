@@ -80,11 +80,12 @@ def check_items(cfg, with_schedule=True) -> list[dict]:
                   "note": f"{app_url(cfg)} · 알림 받는 휴대폰 {_sub_count(cfg)}대" if app_ok else "안 됨"})
     cloud_on = bool(cfg.get("cloud_mode"))
     items.append({"key": "cloud", "name": "GitHub 무료 서버(PC가 꺼져도 매일 수집·알림)", "ok": cloud_on,
-                  "note": f"사용 중 · 저장소 {cfg.get('app_repo')}" if cloud_on else "안 씀(이 PC가 수집)"})
+                  "note": (f"알림·앱 담당 · 수집은 이 PC · 저장소 {cfg.get('app_repo')}" if cfg.get("pc_collect")
+                           else f"사용 중 · 저장소 {cfg.get('app_repo')}") if cloud_on else "안 씀(이 PC가 수집)"})
     miss = _docs_missing(cfg)
     items.append({"key": "docs", "name": "회사 역량 자료(적합도 판단)", "ok": not miss,
                   "note": "등록됨" if not miss else "회사자료\\포드림_사업.md 양식 미작성"})
-    if with_schedule and cloud_on:
+    if with_schedule and cloud_on and not cfg.get("pc_collect"):
         items.append({"key": "schedule", "name": f"매일 {cfg.get('schedule_time_kst', '07:00')} 자동 수집", "ok": True,
                       "note": "GitHub 서버가 함(PC 예약 필요 없음)"})
         web = _task_registered("FordreamMonitor_Web")
@@ -174,7 +175,7 @@ def open_company_docs(cfg) -> int:
 
 
 def setup_schedule(cfg) -> int:
-    if cfg.get("cloud_mode"):
+    if cfg.get("cloud_mode") and not cfg.get("pc_collect"):
         print("\nGitHub 서버가 매일 수집하고 있어 이 PC에는 예약하지 않습니다.")
         print("수집 시각은 휴대폰 알리미 앱의 설정 → '원격 조작'에서 바꿀 수 있습니다.")
         return 0

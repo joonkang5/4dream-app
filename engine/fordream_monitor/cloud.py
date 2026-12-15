@@ -118,6 +118,12 @@ def cloud_client(cfg) -> bool:
     return bool(cfg.get("cloud_mode")) and not in_cloud() and not cfg.sample
 
 
+def hybrid(cfg) -> bool:
+    """'PC 수집 + 서버 알림' 모드인가. 국내 공공 API가 해외(GitHub) 서버의 접속을 막아서,
+    수집은 국내 PC가 하고 서버는 휴대폰 요청·알림 등록·관리자 화면만 맡는다."""
+    return bool(cfg.get("pc_collect"))
+
+
 def _new_session():
     return requests.Session()
 
@@ -168,6 +174,12 @@ class GH:
         else:
             self.req("POST", "/git/refs", json={"ref": f"refs/heads/{branch}", "sha": c})
         return c
+
+    def delete_file(self, branch, path, message="remove"):
+        r = self.req("GET", f"/contents/{path}?ref={branch}", ok=(200, 404))
+        if r.status_code == 200:
+            self.req("DELETE", f"/contents/{path}", ok=(200, 404, 409, 422),
+                     json={"message": message, "sha": r.json()["sha"], "branch": branch})
 
     def set_secret(self, name: str, value: str, _key=[]):  # noqa: B006 - 저장소 공개키 재사용
         from nacl import encoding, public
@@ -268,7 +280,7 @@ def make_bundle(cfg, include_company=True) -> bytes:
     return buf.getvalue()
 
 
-def restore_bundle(cfg, raw: bytes, full: bool) -> None:
+def restore_bundle(cfg, raw: bytes, full: bool, settings: bool = False) -> None:
     """full=True(서버): DB·설정·회사 자료·보고서 모두 / full=False(PC 보기용): DB와 보고서만."""
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         for name in z.namelist():
@@ -293,6 +305,18 @@ def restore_bundle(cfg, raw: bytes, full: bool) -> None:
                 p.write_bytes(data)
             elif full and name == "config.json":
                 (cfg.root / "config.json").write_bytes(data)
+            elif settings and name == "config.json":
+                # 관리자 화면에서 바꾼 설정(수집 시각 등)만 PC 설정에 반영
+                from .setuputil import _update_config
+
+                try:
+                    srv = json.loads(data.decode("utf-8-sig"))
+                except ValueError:
+                    continue
+                vals = {k: srv[k] for k in SETTABLE if k in srv and isinstance(srv[k], SETTABLE[k])}
+                vals = {k: v for k, v in vals.items() if cfg.get(k) != v}
+                if vals:
+                    _update_config(cfg, **vals)
             elif full and name.startswith("company/"):
                 p = cfg.root / "회사자료" / Path(name).name
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -462,6 +486,9 @@ def cloud_job(root: Path | None = None, session=None, now=None) -> int:
         print("서버 설정이 빠졌습니다(FORDREAM_STATE_KEY / 저장소). PC에서 'GitHub 서버로 옮기기'를 다시 하세요.")
         return 1
     gh = GH(env_secret(ENV_GITHUB_TOKEN), repo, session=session)
+    if pc_lock_active(gh, now or now_kst()):
+        print("PC가 수집해서 올리는 중이라 이번 차례는 쉽니다(휴대폰 요청은 다음 차례에 처리).")
+        return 0
     blob = gh.get_file(STATE_BRANCH, STATE_FILE)
     if blob is None:
         print("서버 상태 파일이 없습니다. PC에서 'GitHub 서버로 옮기기'를 먼저 하세요.")
@@ -487,11 +514,18 @@ def cloud_job(root: Path | None = None, session=None, now=None) -> int:
     res = handle_cmds(cfg, cmds, session=session, now=now)
     con = dbm.connect(cfg.db_path)
     changed = bool(added or cmds) or dbm.get_setting(con, "push_reg_since") != before
-    due = daily_due(con, cfg, now)
+    hyb = hybrid(cfg)
+    due = False if hyb else daily_due(con, cfg, now)
+    if hyb and res["run"]:
+        dbm.set_setting(con, "pc_run_wanted", iso(now))   # PC가 켜져 있으면 3분 안에 받아서 수집
+        con.commit()
+        changed = True
     con.close()
     summary = [f"새 알림 등록 {added}", f"요청 {len(cmds)}"] + res["msgs"]
+    if hyb and res["run"]:
+        summary.append("수집 요청을 PC에 전달")
 
-    if due or res["run"]:
+    if not hyb and (due or res["run"]):
         from .runner import run
 
         cfg = load_config(root, overrides=over)
@@ -535,7 +569,7 @@ def cloud_job(root: Path | None = None, session=None, now=None) -> int:
 
 
 # ------------------------------------------------------------------ PC: 서버 자료 받아 보기
-def pull_state(cfg, session=None, force=False) -> bool:
+def pull_state(cfg, session=None, force=False, settings=None) -> bool:
     """서버 상태가 바뀌었으면 받아서 이 PC의 DB·보고서를 바꾼다. 바뀌었으면 True."""
     from . import db as dbm
 
@@ -550,7 +584,7 @@ def pull_state(cfg, session=None, force=False) -> bool:
     blob = gh.get_file(STATE_BRANCH, STATE_FILE)
     if blob is None:
         return False
-    restore_bundle(cfg, decrypt_state(blob, key), full=False)
+    restore_bundle(cfg, decrypt_state(blob, key), full=False, settings=hybrid(cfg) if settings is None else settings)
     marker.write_text(sha)
     # 서버에 아직 반영되지 않은 PC의 메모 입력은 다시 적용(서버가 처리하면 저절로 빠짐)
     pend = _pending(cfg)
@@ -606,6 +640,120 @@ def request_run(cfg, session=None) -> str:
 def requested_at(cfg) -> str | None:
     p = cfg.data_dir / "cloud_run_requested.txt"
     return p.read_text().strip() if p.exists() else None
+
+
+# ------------------------------------------------------------------ PC 수집 + 서버 알림
+LOCK_FILE = "pc_lock.json"
+LOCK_MIN = 90
+
+
+def pc_lock_active(gh: GH, now) -> bool:
+    raw = gh.get_file(STATE_BRANCH, LOCK_FILE)
+    if not raw:
+        return False
+    try:
+        t = parse_iso(json.loads(raw.decode("utf-8")).get("ts"))
+    except (ValueError, AttributeError):
+        return False
+    return bool(t) and 0 <= (now - t).total_seconds() < LOCK_MIN * 60
+
+
+def pc_run_wanted(cfg) -> bool:
+    """관리자 화면·휴대폰에서 '지금 수집'을 눌렀고 이 PC가 아직 처리하지 않았으면 True."""
+    from . import db as dbm
+
+    con = dbm.connect(cfg.db_path)
+    try:
+        want = dbm.get_setting(con, "pc_run_wanted") or ""
+    finally:
+        con.close()
+    p = cfg.data_dir / "pc_run_handled.txt"
+    done = p.read_text().strip() if p.exists() else ""
+    if want and want != done:
+        p.write_text(want)
+        return True
+    return False
+
+
+def pc_collect(cfg, trigger="scheduled", session=None, progress=print) -> int:
+    """이 PC(국내)에서 수집하고, 알림을 보내고, 결과를 서버에 올린다.
+    올리는 동안 서버가 기록을 덮어쓰지 않도록 잠금 파일을 둔다(90분 지나면 저절로 풀림)."""
+    from . import db as dbm
+    from .config import load_config
+    from .runner import run
+
+    key = env_secret(ENV_STATE_KEY)
+    if not key:
+        progress("[오류] 서버 열쇠가 없습니다. 메뉴에서 'GitHub 서버'를 다시 설정하세요.")
+        return 1
+    gh = GH(env_secret(ENV_GITHUB_TOKEN), cfg.get("app_repo"), session=session)
+    now = now_kst()
+    gh.put_files(STATE_BRANCH, {LOCK_FILE: json.dumps({"ts": iso(now)}).encode("ascii")}, "PC 수집 시작")
+    uploaded = False
+    try:
+        try:
+            pull_state(cfg, session=session, force=True, settings=True)
+        except CloudError as e:
+            progress(f"[오류] 서버의 최신 기록을 받지 못해 수집을 멈춥니다: {e}")
+            return 1
+        sync_schedule(cfg, progress)
+        local = load_config(cfg.root, overrides={"cloud_mode": False})
+        code = run(local, trigger=trigger, verbose=False)
+        con = dbm.connect(cfg.db_path)
+        last = con.execute("SELECT status FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+        con.close()
+        progress(f"수집 결과: {last['status'] if last else code}")
+        sha = gh.put_files(STATE_BRANCH, {STATE_FILE: encrypt_state(make_bundle(cfg), key)},
+                           f"state PC {now_kst().strftime('%Y-%m-%d %H:%M')}", orphan=True)   # 잠금 파일도 함께 지워짐
+        uploaded = True
+        (cfg.data_dir / "cloud_state_sha.txt").write_text(sha)
+        progress("서버에 결과를 올렸습니다. 알림과 앱은 서버가 이어서 맡습니다.")
+        return code
+    finally:
+        if not uploaded:
+            try:
+                gh.delete_file(STATE_BRANCH, LOCK_FILE, "PC 수집 잠금 풀기")
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def sync_schedule(cfg, progress=print) -> None:
+    """관리자 화면에서 수집 시각을 바꿨으면 이 PC의 매일 예약도 그 시각으로 바꾼다."""
+    from . import db as dbm
+
+    if os.name != "nt":
+        return
+    want = cfg.get("schedule_time_kst") or "07:00"
+    con = dbm.connect(cfg.db_path)
+    try:
+        cur = dbm.get_setting(con, "schedule_daily_time")
+    finally:
+        con.close()
+    if cur and cur != want:
+        from .scheduler import register_daily
+
+        ok, _, first = register_daily(cfg, want, wake=bool(cfg.get("wake_to_run")))
+        progress(f"매일 수집 시각을 {want}(으)로 바꿨습니다." if ok else "[주의] 매일 예약 시각을 바꾸지 못했습니다.")
+
+
+def hybrid_on(cfg, progress=print) -> int:
+    """'PC 수집 + 서버 알림'으로 바꾼다: 새 프로그램 올리기 → 매일 예약 → 웹사이트 자동 시작."""
+    from .cli import main
+    from .setuputil import _update_config
+
+    _update_config(cfg, pc_collect=True)
+    tok = env_secret(ENV_GITHUB_TOKEN)
+    try:
+        pull_state(cfg, force=True)
+    except Exception:  # noqa: BLE001
+        progress("  [주의] 서버의 최신 기록을 받지 못했습니다. 이 PC의 기록으로 올립니다.")
+    progress("1) 새 프로그램을 GitHub 서버에 올립니다.")
+    upload_setup(cfg, tok, progress=progress)
+    progress("2) 이 PC에 매일 수집 예약을 등록합니다.")
+    main(["schedule-daily"])
+    progress("3) PC를 켜면 웹사이트가 자동으로 켜지게 합니다(관리자 화면의 '지금 수집' 요청을 받기 위해).")
+    main(["web-autostart"])
+    return 0
 
 
 # ------------------------------------------------------------------ PC: 처음 옮기기
