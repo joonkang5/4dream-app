@@ -374,6 +374,15 @@ def _poll_registrations(cfg, stop: threading.Event):
         try:
             c = load_config(cfg.root)
             if cloud_client(c):
+                from .cloud import hybrid, pc_relay
+
+                if hybrid(c) and not first and not (_run_proc["p"] and _run_proc["p"].poll() is None):
+                    r = pc_relay(c)   # PC가 켜져 있으면 알림 승인·요청을 1~2분 안에 처리
+                    if r["did"]:
+                        with _cache_lock:
+                            _cache.update(key=None)
+                    if r["run"]:
+                        start_run(c)
                 if first or int(time.time() // 60) % 3 == 0:
                     if pull_state(c):
                         with _cache_lock:

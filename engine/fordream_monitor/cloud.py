@@ -724,6 +724,75 @@ def pc_collect(cfg, trigger="scheduled", session=None, progress=print) -> int:
                 pass
 
 
+def mailbox_has_new(cfg, session=None) -> bool:
+    """우편함에 아직 처리하지 않은 글(알림 요청·사용 기록·관리자 요청)이 있는가. 가볍게 확인만 한다."""
+    from . import db as dbm
+    from .push import reg_url
+
+    con = dbm.connect(cfg.db_path)
+    try:
+        since = dbm.get_setting(con, "push_reg_since") or "24h"
+        queued = dbm.get_setting(con, "cmd_queue") not in (None, "", "[]")
+    finally:
+        con.close()
+    if queued:
+        return True
+    s = session or _new_session()
+    try:
+        r = s.get(reg_url(cfg) + "/json", params={"poll": "1", "since": since}, timeout=20)
+    except requests.RequestException:
+        return False
+    return r.status_code == 200 and any('"event":"message"' in ln.replace(" ", "") for ln in r.text.splitlines())
+
+
+def pc_relay(cfg, session=None, now=None) -> dict:
+    """'PC 수집 + 서버 알림'에서 PC가 켜져 있을 때 서버 일을 대신 한다(1분마다):
+    알림 요청·사용 기록 받기, 관리자 요청(승인·거절·시험 알림·설정·지금 수집) 처리, 관리자 화면 갱신.
+    GitHub 예약 실행이 늦거나 멈춰도 PC가 켜져 있으면 1~2분 안에 처리된다. {'run': bool, 'did': bool}"""
+    from .push import push_ready, sync_registrations, take_queued_cmds
+
+    out = {"run": False, "did": False}
+    if not (hybrid(cfg) and push_ready(cfg)):
+        return out
+    now = now or now_kst()
+    if not (mailbox_has_new(cfg, session) or admin_due(cfg, now)):
+        return out
+    key = env_secret(ENV_STATE_KEY)
+    if not key:
+        return out
+    gh = GH(env_secret(ENV_GITHUB_TOKEN), cfg.get("app_repo"), session=session)
+    if pc_lock_active(gh, now):
+        return out
+    gh.put_files(STATE_BRANCH, {LOCK_FILE: json.dumps({"ts": iso(now)}).encode("ascii")}, "PC 요청 처리 시작")
+    uploaded = False
+    try:
+        pull_state(cfg, session=session, force=True, settings=True)
+        cmds: list[dict] = take_queued_cmds(cfg)
+        sync_registrations(cfg, session=session, on_cmd=cmds.append)
+        res = handle_cmds(cfg, cmds, session=session, now=now)
+        if res["publish"]:
+            _publish_only(cfg, gh)
+        elif res.get("admin") or admin_due(cfg, now):
+            from .mobile import publish_admin
+
+            publish_admin(cfg, session=session)
+            mark_admin_published(cfg, now)
+        sha = gh.put_files(STATE_BRANCH, {STATE_FILE: encrypt_state(make_bundle(cfg), key)},
+                           f"state PC 요청 처리 {now.strftime('%Y-%m-%d %H:%M')}", orphan=True)
+        uploaded = True
+        (cfg.data_dir / "cloud_state_sha.txt").write_text(sha)
+        if res["msgs"]:
+            log.info("PC가 처리한 요청: " + " · ".join(res["msgs"]))
+        out.update(run=res["run"], did=True)
+        return out
+    finally:
+        if not uploaded:
+            try:
+                gh.delete_file(STATE_BRANCH, LOCK_FILE, "PC 요청 처리 잠금 풀기")
+            except Exception:  # noqa: BLE001
+                pass
+
+
 def sync_schedule(cfg, progress=print) -> None:
     """관리자 화면에서 수집 시각을 바꿨으면 이 PC의 매일 예약도 그 시각으로 바꾼다."""
     from . import db as dbm
