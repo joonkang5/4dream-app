@@ -808,7 +808,7 @@ def sync_schedule(cfg, progress=print) -> None:
     if cur and cur != want:
         from .scheduler import register_daily
 
-        ok, _, first = register_daily(cfg, want, wake=bool(cfg.get("wake_to_run")))
+        ok, _, first = register_daily(cfg, want, wake=True)
         progress(f"매일 수집 시각을 {want}(으)로 바꿨습니다." if ok else "[주의] 매일 예약 시각을 바꾸지 못했습니다.")
 
 
@@ -825,8 +825,8 @@ def hybrid_on(cfg, progress=print) -> int:
         progress("  [주의] 서버의 최신 기록을 받지 못했습니다. 이 PC의 기록으로 올립니다.")
     progress("1) 새 프로그램을 GitHub 서버에 올립니다.")
     upload_setup(cfg, tok, progress=progress)
-    progress("2) 이 PC에 매일 수집 예약을 등록합니다.")
-    main(["schedule-daily"])
+    progress("2) 이 PC에 매일 수집 예약을 등록합니다(절전 중이면 깨워서 실행).")
+    main(["schedule-daily", "--wake"])
     progress("3) PC를 켜면 웹사이트가 자동으로 켜지게 합니다(관리자 화면의 '지금 수집' 요청을 받기 위해).")
     main(["web-autostart"])
     return 0

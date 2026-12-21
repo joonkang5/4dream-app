@@ -205,7 +205,7 @@ function vToday() {
    <div class="stats">
     <div class="stat" data-go="#/all?chip=new"><b>${D.counts.new}</b><span>새 공고</span></div>
     <div class="stat" data-go="#/all?chip=chg"><b>${D.counts.changed}</b><span>변경</span></div>
-    <div class="stat" data-go="#/all?chip=soon"><b>${soon.length}</b><span>3일 내 마감</span></div>
+    <div class="stat" data-go="#/all?chip=soon"><b>${soon.length}</b><span>지금 기준 3일 내 마감</span></div>
     <div class="stat" data-go="#/all?chip=pri"><b>${N.filter(x => isOpen(x) && ['P1', 'P2'].includes(x.priority)).length}</b><span>우선 검토(P1·P2)</span></div>
    </div>
    <ol style="margin:12px 0 0;padding-left:20px">${(D.exec || []).map(l => `<li>${esc(l)}</li>`).join('')}</ol></div>
