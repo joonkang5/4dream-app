@@ -48,10 +48,21 @@ def task_action(root: Path, trigger: str) -> tuple[str, str]:
     """(Command, Arguments). 기본은 가상환경 pythonw.exe(창 없음). Store판 Python이면
     cmd.exe로 run_scheduled.bat을 실행하고 콘솔 출력을 data\\logs\\scheduled_console.log에 남긴다."""
     if is_store_python():
-        windir = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
-        bat = Path(root) / "run_scheduled.bat"
-        return str(Path(windir) / "System32" / "cmd.exe"), f'/c ""{bat}" {trigger}"'
+        return hidden_bat_action(root, "run_scheduled.bat", trigger)
     return python_for_task(), _run_args(trigger)
+
+
+def hidden_bat_action(root: Path, bat: str, *args: str) -> tuple[str, str]:
+    """배치 파일을 창 없이 실행한다(wscript + run_hidden.vbs). 검은 창이 뜨면 사용자가 닫아
+    수집이 중간에 끊기는 일이 있어, 창을 띄우지 않는다. vbs가 없으면 예전처럼 cmd.exe로 실행."""
+    windir = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
+    vbs = Path(root) / "run_hidden.vbs"
+    if vbs.exists():
+        tail = " ".join(args)
+        return str(Path(windir) / "System32" / "wscript.exe"), f'//B //NoLogo "{vbs}" {bat}' + (f" {tail}" if tail else "")
+    tail = (" " + " ".join(args)) if args else ""
+    return str(Path(windir) / "System32" / "cmd.exe"), f'/c ""{Path(root) / bat}"{tail}"'
+
 
 
 def task_xml(start: datetime | None, daily: bool, command: str, arguments: str, workdir: str, wake: bool = False,
@@ -152,8 +163,7 @@ def register_daily(cfg, time_str: str | None = None, wake: bool = False, dry_run
 def register_web(cfg, dry_run: bool = False) -> tuple[bool, str]:
     """PC에 로그인하면 웹사이트(창 없음)를 켜 둔다. 휴대폰 '알림 켜기' 요청도 1분마다 받아 온다."""
     if is_store_python():
-        windir = os.environ.get("SystemRoot") or os.environ.get("WINDIR") or r"C:\Windows"
-        cmd, args = str(Path(windir) / "System32" / "cmd.exe"), f'/c ""{Path(cfg.root) / "run_web.bat"}""'
+        cmd, args = hidden_bat_action(cfg.root, "run_web.bat")
     else:
         cmd, args = python_for_task(), "-m fordream_monitor web --no-browser"
     xml = task_xml(None, False, cmd, args, str(cfg.root), description="포드림 공고 알리미 - PC 웹사이트 자동 시작", logon=True)
