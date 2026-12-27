@@ -491,7 +491,7 @@ function vMore() {
     ${s.error ? `<br><small style="color:var(--sub)">${esc(s.error)}</small>` : ''}</td></tr>`).join('')}</table>
    <div class="note">${esc(D.det_note)}</div></div>
   <div class="card"><h2>앱 사용</h2>
-   <p style="margin:0 0 10px;font-size:14px">자료는 매일 아침 ${esc((D.server || {}).schedule || '07:00')} ${isCloud() ? 'GitHub 서버' : 'PC'}에서 수집이 끝나면 자동으로 바뀝니다. 앱을 다시 열거나 아래 버튼을 누르면 최신 자료를 받습니다.</p>
+   <p style="margin:0 0 10px;font-size:14px">자료는 매일 ${esc((D.server || {}).schedule || '07:00')} ${isCloud() ? 'GitHub 서버' : 'PC'}에서 수집이 끝나면 자동으로 바뀝니다.${(D.server || {}).notify ? ` 휴대폰 알림은 매일 아침 ${esc(D.server.notify)}에 보냅니다.` : ''} 앱을 다시 열거나 아래 버튼을 누르면 최신 자료를 받습니다.</p>
    <div style="display:grid;gap:8px">
     <button class="btn" onclick="reload()">🔄 최신 자료 다시 받기</button>
    </div></div>

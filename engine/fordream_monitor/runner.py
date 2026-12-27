@@ -101,7 +101,7 @@ def run(cfg: Config, trigger: str = "manual", only: list[str] | None = None, now
         if interrupted:
             log.info(f"이전 실행 {interrupted}이(가) 완료 기록 없이 중단되어 '중단됨'으로 표시했습니다.")
         r = Run(cfg, con, run_id)
-        status = _execute(cfg, con, r, started, only, sources_override)
+        status = _execute(cfg, con, r, started, only, sources_override, trigger)
         con.execute("UPDATE runs SET status=?, finished_at=?, current_stage=? WHERE id=?",
                     (status, iso(now_kst()), "완료", run_id))
         con.commit()
@@ -126,7 +126,7 @@ def run(cfg: Config, trigger: str = "manual", only: list[str] | None = None, now
         con.close()
 
 
-def _execute(cfg, con, r: Run, now, only, sources_override) -> str:
+def _execute(cfg, con, r: Run, now, only, sources_override, trigger="manual") -> str:
     # ---- 1. 수집 ---------------------------------------------------------
     r.stage("수집", start=True)
     sources = sources_override if sources_override is not None else (
@@ -254,7 +254,15 @@ def _execute(cfg, con, r: Run, now, only, sources_override) -> str:
     if app_enabled(cfg):
         r.stage("알리미 앱", start=True)
         try:
-            r.stage("알리미 앱", OK, publish_app(cfg, data))
+            from .notifytime import mark_sent, notify_time, should_defer
+
+            defer = should_defer(cfg, con, trigger, now)
+            msg = publish_app(cfg, data, send_notify=not defer)
+            if defer:
+                msg += f" · 휴대폰 알림은 {notify_time(cfg)}에 서버가 보냄"
+            else:
+                mark_sent(con, r.id, now)
+            r.stage("알리미 앱", OK, msg)
         except Exception as e:  # noqa: BLE001 - 앱 게시 실패가 보고서 생성을 되돌리지 않게
             log.error(mask_secrets(traceback.format_exc()))
             r.stage("알리미 앱", FAIL, f"{type(e).__name__}: {e}")

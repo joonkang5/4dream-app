@@ -144,10 +144,13 @@ def server_info(cfg) -> dict:
                          "status": r["status"]}
     except Exception:  # noqa: BLE001
         pass
+    from .cloud import SCHEDULE_CHOICES
+    from .notifytime import notify_time
+
     return {"cloud": in_cloud() or bool(cfg.get("cloud_mode")), "schedule": cfg.get("schedule_time_kst") or "07:00",
             "last_auto": last_auto, "pc_collect": bool(cfg.get("pc_collect")),
             "push_when_empty": bool(cfg.get("push_when_empty")),
-            "choices": ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"]}
+            "notify": notify_time(cfg), "choices": list(SCHEDULE_CHOICES)}
 
 
 def push_info(cfg) -> dict | None:

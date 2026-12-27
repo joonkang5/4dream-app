@@ -89,6 +89,19 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     cfg = load_config(sample=a.sample)
 
+    if a.cmd == "run":
+        from .awake import allow_sleep, keep_awake
+
+        keep_awake()
+        try:
+            return _main(cfg, a)
+        finally:
+            allow_sleep()
+    return _main(cfg, a)
+
+
+def _main(cfg, a) -> int:
+
     if a.cmd in ("cloud-setup", "cloud-job", "cloud-pull", "cloud-off"):
         return _cloud_cmd(cfg, a)
     from .cloud import cloud_client

@@ -19,6 +19,7 @@ DEFAULTS = {
     "first_run_days": 7,
     "overlap_days": 7,
     "schedule_time_kst": "07:00",
+    "notify_time_kst": "",     # 비우면 수집 직후 알림. "07:00"처럼 쓰면 예약 수집 알림을 그 시각에 서버가 보냄
     "http_timeout_sec": 30,
     "max_pages_per_window": 100,
     "pdf_items_per_section": 15,

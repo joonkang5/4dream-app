@@ -50,7 +50,8 @@ MAGIC = b"FDS1"
 REPORT_KEEP = 14
 FONT_CANDIDATES = [os.path.expanduser("~/fdm-font/NanumGothic.ttf"), "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"]
 SETTABLE = {"push_when_empty": bool, "schedule_time_kst": str}
-SCHEDULE_CHOICES = ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00"]
+SCHEDULE_CHOICES = ["06:00", "06:30", "07:00", "07:30", "08:00", "08:30", "09:00",
+                    "16:00", "16:30", "17:00", "17:30", "18:00"]
 
 WORKFLOW_YML = """# 포드림 공고 알리미 - GitHub 무료 서버 자동 실행 (PC 프로그램이 자동으로 만든 파일)
 # 10분마다 깨어나 휴대폰 요청을 처리하고, 매일 정해진 시각(기본 07:00 KST)이 지나면 그날 수집·알림을 합니다.
@@ -480,6 +481,28 @@ def _publish_only(cfg, gh: GH | None):
         con.close()
 
 
+def send_deferred_notify(cfg, now=None) -> str | None:
+    """미뤄 둔 수집 알림을 보낸다(알림 시각이 지났고 아직 안 보냈을 때만). 보냈으면 결과 설명.
+    PC가 며칠 수집하고 서버 알림이 밀렸으면 날마다 차례로 보낸다(같은 공고는 한 번만 알림)."""
+    from . import db as dbm
+    from .mobile import publish_app
+    from .notifytime import mark_sent, pending_runs
+    from .report import build_report_data
+
+    now = now or now_kst()
+    con = dbm.connect(cfg.db_path)
+    try:
+        runs = pending_runs(cfg, con, now)
+        out = []
+        for r in runs:
+            d = build_report_data(cfg, con, r["id"], parse_iso(r["started_at"]))
+            out.append(f"수집 #{r['id']}: " + publish_app(cfg, d, send_notify=True))
+            mark_sent(con, r["id"], now)
+        return ("미뤄 둔 알림 · " + " / ".join(out)) if out else None
+    finally:
+        con.close()
+
+
 def cloud_job(root: Path | None = None, session=None, now=None) -> int:
     """GitHub 서버에서 10분마다 실행되는 일."""
     from . import db as dbm
@@ -531,6 +554,14 @@ def cloud_job(root: Path | None = None, session=None, now=None) -> int:
     summary = [f"새 알림 등록 {added}", f"요청 {len(cmds)}"] + res["msgs"]
     if hyb and res["run"]:
         summary.append("수집 요청을 PC에 전달")
+    if hyb:
+        try:
+            sent = send_deferred_notify(cfg, now)
+        except Exception as e:  # noqa: BLE001
+            sent = f"미뤄 둔 알림 실패: {mask_secrets(str(e))[:80]}"
+        if sent:
+            summary.append(sent)
+            changed = True
 
     if not hyb and (due or res["run"]):
         from .runner import run
