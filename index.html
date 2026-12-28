@@ -455,10 +455,26 @@ async function encryptForPC(obj, pw) {   // PC 프로그램(mobile.decrypt_json)
   const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, new TextEncoder().encode(JSON.stringify(obj)));
   return {v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA512', iter: 210000, salt: toB64(salt), iv: toB64(iv), ct: toB64(ct)};
 }
-async function sendToPC(obj) {
+async function sendToPC(obj, env) {
   const pw = sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY);
-  const r = await fetch(DATA.push.reg, {method: 'POST', body: JSON.stringify(await encryptForPC(obj, pw))});
+  const r = await fetch(DATA.push.reg, {method: 'POST', body: JSON.stringify(env || await encryptForPC(obj, pw))});
   if (!r.ok) throw new Error('HTTP ' + r.status);
+}
+// 이 휴대폰이 알림 우편함(ntfy.sh)에 접속하지 못할 때: 같은 암호화 요청을 '등록 코드'로 보여 주고,
+// 관리자가 PC 웹사이트에 붙여넣으면 PC가 대신 우편함에 넣는다(그 뒤 승인 절차는 같음).
+function showRegCode(env) {
+  const code = 'FDREG1:' + btoa(JSON.stringify(env));
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<div class="card" style="max-width:480px;width:100%;margin:0"><h2>📋 알림 등록 코드</h2>
+   <div style="font-size:14px;margin-bottom:8px">이 휴대폰은 알림 등록 서버에 연결하지 못했습니다. 아래 코드를 복사해 관리자에게 보내 주세요(카카오톡 등). 관리자가 PC 웹사이트에 붙여넣고 승인하면 알림이 켜집니다.</div>
+   <textarea class="field" readonly style="height:110px;font-size:11px;word-break:break-all"></textarea>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><button class="btn" data-a="copy">복사</button><button class="btn light" data-a="share">보내기</button><button class="btn light" data-a="close">닫기</button></div></div>`;
+  const ta = d.querySelector('textarea'); ta.value = code;
+  d.querySelector('[data-a=copy]').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('복사했습니다'); } catch (e) { ta.select(); document.execCommand('copy'); toast('복사했습니다'); } };
+  d.querySelector('[data-a=share]').onclick = async () => { try { await navigator.share({text: code}); } catch (e) { toast('복사해서 보내 주세요'); } };
+  d.querySelector('[data-a=close]').onclick = () => d.remove();
+  document.body.appendChild(d);
 }
 async function pushOn(again) {
   const btn = $('#pushbtn'); if (btn) { btn.disabled = true; btn.textContent = '켜는 중...'; }
@@ -470,7 +486,14 @@ async function pushOn(again) {
     let sub = await reg.pushManager.getSubscription();
     if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(DATA.push.key)});
     const j = sub.toJSON();
-    await sendToPC({...whoAmI(), t: 'sub', notif: 'on', sub: {endpoint: j.endpoint, keys: j.keys}, at: new Date().toISOString()});
+    const pw = sessionStorage.getItem(PW_KEY) || localStorage.getItem(PW_KEY);
+    const env = await encryptForPC({...whoAmI(), t: 'sub', notif: 'on', sub: {endpoint: j.endpoint, keys: j.keys}, at: new Date().toISOString()}, pw);
+    try { await sendToPC(null, env); }
+    catch (e) {
+      if (e && String(e.message || '').startsWith('HTTP')) throw e;
+      save(PUSH_KEY, {name, endpoint: j.endpoint, at: new Date().toLocaleString('ko-KR')}); route();
+      showRegCode(env); return;
+    }
     save(PUSH_KEY, {name, endpoint: j.endpoint, at: new Date().toLocaleString('ko-KR')});
     toast('알림 등록을 요청했습니다'); route();
   } catch (e) { toast('알림을 켜지 못했습니다: ' + (e && e.message || e)); }
@@ -491,7 +514,7 @@ function vMore() {
     ${s.error ? `<br><small style="color:var(--sub)">${esc(s.error)}</small>` : ''}</td></tr>`).join('')}</table>
    <div class="note">${esc(D.det_note)}</div></div>
   <div class="card"><h2>앱 사용</h2>
-   <p style="margin:0 0 10px;font-size:14px">자료는 매일 아침 ${esc((D.server || {}).schedule || '07:00')} ${isCloud() ? 'GitHub 서버' : 'PC'}에서 수집이 끝나면 자동으로 바뀝니다. 앱을 다시 열거나 아래 버튼을 누르면 최신 자료를 받습니다.</p>
+   <p style="margin:0 0 10px;font-size:14px">자료는 매일 ${esc((D.server || {}).schedule || '07:00')} ${isCloud() ? 'GitHub 서버' : 'PC'}에서 수집이 끝나면 자동으로 바뀝니다.${(D.server || {}).notify ? ` 휴대폰 알림은 매일 아침 ${esc(D.server.notify)}에 보냅니다.` : ''} 앱을 다시 열거나 아래 버튼을 누르면 최신 자료를 받습니다.</p>
    <div style="display:grid;gap:8px">
     <button class="btn" onclick="reload()">🔄 최신 자료 다시 받기</button>
    </div></div>
