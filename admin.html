@@ -124,7 +124,7 @@ function render() {
   <div class="card"><h2>알림 등록 기기 <small>${(A.subs || []).length}대</small></h2>
    ${(A.subs || []).length ? `<table><thead><tr><th>이름</th><th>등록</th><th>마지막 성공</th></tr></thead><tbody>${A.subs.map(s => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회</small>` : ''}</td><td>${esc(dt(s.created_at))}</td><td>${esc(dt(s.last_ok_at))}</td></tr>`).join('')}</tbody></table>` : '<div class="note">없음</div>'}</div>
   <div class="card"><h2>수집·서버 조작 <small>${S.pc_collect ? '수집은 PC · 알림은 GitHub 서버' : S.cloud ? 'GitHub 서버' : 'PC'}</small></h2>
-   <p style="margin:0 0 10px;font-size:14px">매일 <b>${esc(S.schedule || '07:00')}</b>(한국시간) 이후 자동 수집${S.pc_collect ? '(PC가 꺼져 있었으면 켤 때)' : ''}${S.last_auto ? ` · 최근 자동 수집: 예약 ${esc(S.last_auto.scheduled)} → 실제 시작 ${esc(S.last_auto.started.slice(11))}` : ''}</p>
+   <p style="margin:0 0 10px;font-size:14px">매일 <b>${esc(S.schedule || '07:00')}</b>(한국시간) 이후 자동 수집${S.pc_collect ? '(PC가 꺼져 있었으면 켤 때)' : ''}${S.notify ? ` · 휴대폰 알림은 ${esc(S.notify)}에 서버가 보냄` : ''}${S.last_auto ? ` · 최근 자동 수집: 예약 ${esc(S.last_auto.scheduled)} → 실제 시작 ${esc(S.last_auto.started.slice(11))}` : ''}</p>
    ${S.push ? `<div class="ctl">
     <button class="btn" data-c="run">▶ 지금 수집 요청</button>
     <button class="btn light" data-c="test">🔔 모든 휴대폰에 시험 알림</button>
