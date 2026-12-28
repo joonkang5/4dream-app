@@ -492,6 +492,34 @@ def sync_registrations(cfg, session=None, on_cmd=None) -> int:
     return added
 
 
+REG_CODE_PREFIX = "FDREG1:"
+
+
+def forward_reg_code(cfg, code: str, session=None) -> str:
+    """휴대폰이 우편함에 접속하지 못해 보여 준 '등록 코드'를 PC가 대신 우편함에 넣는다.
+    코드는 휴대폰이 앱 열쇠로 암호화한 알림 등록 요청 그대로라, 열쇠로 열리는 등록 요청만 받는다.
+    넣은 뒤에는 보통 등록과 같다(새 기기면 관리자 화면에서 승인해야 알림이 감)."""
+    import base64
+    import binascii
+
+    code = "".join(str(code or "").split())
+    if code.startswith(REG_CODE_PREFIX):
+        code = code[len(REG_CODE_PREFIX):]
+    try:
+        raw = base64.b64decode(code, validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        raise ValueError("등록 코드 형식이 아닙니다. 휴대폰에 나온 코드를 빠짐없이 붙여넣어 주세요.") from None
+    req, _role = _open_msg(raw, env_secret(ENV_APP_PASSWORD), viewer_key())
+    if req is None or req.get("t") != "sub" or not valid_sub(req.get("sub")):
+        raise ValueError("이 프로그램의 앱 열쇠로 열리는 알림 등록 코드가 아닙니다.")
+    s = session or _new_session()
+    r = s.post(reg_url(cfg), data=raw.encode("utf-8"), timeout=20)
+    if not 200 <= r.status_code < 300:
+        raise ValueError(f"알림 우편함에 넣지 못했습니다(HTTP {r.status_code}).")
+    name = str(req.get("name") or "이름 없음")[:40]
+    return name
+
+
 def _open_msg(raw, admin_pw, view_key):
     """우편함 글을 연다. (내용, 'admin'|'viewer') 또는 (None, None). 관리자 비밀번호로 열리면 관리자 요청."""
     from .mobile import decrypt_json

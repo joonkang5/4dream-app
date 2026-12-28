@@ -299,12 +299,17 @@ function vApp() {
     ${D.subs.map((s, i) => `<tr><td>${esc(s.name)}${s.fails ? `<br><small class="bad">실패 ${s.fails}회 ${esc(s.last_error || '')}</small>` : ''}</td><td><small>${esc(String(s.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
      <td><small>${esc(String(s.last_ok_at || '-').slice(0, 16).replace('T', ' '))}</small></td><td><button class="btn light small" data-rm="${i}">빼기</button></td></tr>`).join('')}</tbody></table>`
     : '<div class="empty">아직 없습니다. 휴대폰 알리미 앱에서 "알림 켜기"를 누르세요.</div>'}
-   <div class="note">휴대폰에서 앱을 지우거나 알림을 끄면 다음 알림 때 자동으로 목록에서 빠집니다.</div></div></div>`;
+   <div class="note">휴대폰에서 앱을 지우거나 알림을 끄면 다음 알림 때 자동으로 목록에서 빠집니다.</div>
+   <details style="margin-top:10px"><summary>휴대폰이 보낸 알림 등록 코드 붙여넣기</summary>
+    <div class="note">휴대폰이 알림 등록 서버에 연결하지 못하면 'FDREG1:'로 시작하는 등록 코드를 보여 줍니다. 받은 코드를 여기에 붙여넣으면 이 PC가 대신 등록 요청을 넣습니다.</div>
+    <textarea id="pcode" style="width:100%;height:80px;font-size:12px" placeholder="FDREG1:..."></textarea>
+    <button class="btn" id="pcodebtn">등록 요청 넣기</button></details></div></div>`;
 }
 function bindApp() {
   const inv = $('#pinv');
   if (inv) inv.onclick = async () => { try { await navigator.clipboard.writeText(D.app.invite); toast('초대 링크를 복사했습니다. 메신저에 붙여넣어 팀원에게 보내세요'); } catch (e) { prompt('아래 링크를 복사하세요', D.app.invite); } };
   const b = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', async () => { e.disabled = true; try { const r = await fn(); toast(r.msg); await load(); } finally { e.disabled = false; } }); };
+  b('#pcodebtn', () => post('/api/reg-code', {code: ($('#pcode') || {}).value || ''}));
   b('#ptest', () => post('/api/push-test')); b('#psync', () => post('/api/push-sync')); b('#ppub', () => post('/api/app-publish'));
   document.querySelectorAll('[data-rm]').forEach(e => e.addEventListener('click', async () => {
     const s = D.subs[Number(e.dataset.rm)]; if (!confirm(`'${s.name}' 휴대폰을 알림 목록에서 뺄까요?`)) return;

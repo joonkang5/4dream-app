@@ -260,6 +260,14 @@ def handle_post(cfg, path: str, body: dict) -> dict:
             return {"ok": True, "msg": "서버의 최신 자료를 받았습니다." if got else "서버 자료가 아직 그대로입니다."}
         except CloudError as e:
             return {"ok": False, "msg": str(e)}
+    if path == "/api/reg-code":
+        from .push import forward_reg_code
+
+        try:
+            name = forward_reg_code(cfg, str(body.get("code") or "")[:20000])
+        except ValueError as e:
+            return {"ok": False, "msg": str(e)}
+        return {"ok": True, "msg": f"'{name}' 휴대폰의 알림 등록 요청을 넣었습니다. 1~2분 뒤 관리자 화면의 '승인 대기'에서 승인하세요."}
     if path == "/api/note":
         from .usernotes import export_user_csv, set_note
 
