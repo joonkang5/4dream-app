@@ -330,12 +330,12 @@ def plan_messages(con, data: dict, push_when_empty: bool) -> list[tuple[dict, li
         ids = [x["id"] for x in new + imm + chg]
         url = f"./#/n/{ids[0]}" if len(ids) == 1 else "./#/today"
         keys = [f"n:{x['id']}" for x in new] + [f"d:{x['id']}" for x in imm] + [f"c:{x['id']}:{day}" for x in chg]
-        out.append(({"title": title, "body": "\n".join(lines) or "앱에서 확인하세요.", "url": url, "tag": f"daily-{day}"},
+        out.append(({"title": title, "body": "\n".join(lines) or "앱에서 확인하세요.", "url": url, "tag": f"daily-{now_kst():%Y%m%d-%H%M}"},
                     keys, "요약", ids))
         return out
     if push_when_empty and f"e:{day}" not in sent:
         out.append(({"title": f"{tag}새 공고 없음 {day}", "body": "오늘은 새 공고·변경·중요 마감임박이 없습니다.", "url": "./#/today",
-                     "tag": f"daily-{day}"}, [f"e:{day}"], "없음", []))
+                     "tag": f"daily-{now_kst():%Y%m%d-%H%M}"}, [f"e:{day}"], "없음", []))
     return out
 
 
